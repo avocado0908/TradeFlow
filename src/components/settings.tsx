@@ -22,6 +22,7 @@ import { Sheet } from "./ui/sheet";
 import { pdfRequestSchema } from "@/lib/validation";
 import type { BusinessSettings } from "@/pdf/types";
 import { downloadBlob } from "./pdf-preview";
+import { SettingsNavigation } from "./settings-navigation";
 const schema = pdfRequestSchema.shape.business.extend({
   companyName: z
     .string()
@@ -70,6 +71,7 @@ export function Settings() {
           Local workspace
         </span>
       </div>
+      <SettingsNavigation active="business" />
       <div className="settings-grid">
         <form className="settings-form" onSubmit={onSave} noValidate>
           <section className="form-section">
@@ -323,7 +325,7 @@ export function Settings() {
             ? "Start with an empty workspace?"
             : "Restore the demo workspace?"
         }
-        description="This replaces all documents, customers and business settings on this device."
+        description="This replaces all documents, customers, services, items and business settings on this device."
       >
         <p className="confirmation-description">
           Download a workspace backup first if you want to keep your current

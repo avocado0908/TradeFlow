@@ -1,5 +1,6 @@
 import { referenceBusiness } from "@/pdf/business-settings";
 import { calculate } from "@/pdf/calculate";
+import { defaultCatalog } from "./catalog";
 import {
   offsetDate,
   type Workspace,
@@ -109,6 +110,7 @@ export function createWorkspace(empty = false): Workspace {
     demo: !empty,
     documents,
     customers,
+    catalog: empty ? [] : defaultCatalog(),
     business: { ...referenceBusiness },
     counters: { invoice: 1007, quotation: 1007 },
   };

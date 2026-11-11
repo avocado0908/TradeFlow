@@ -12,6 +12,7 @@ import { Check, CircleAlert, X } from "lucide-react";
 import { createWorkspace } from "@/lib/demo";
 import type { Workspace, BusinessDocument, Customer, Kind } from "@/lib/model";
 import { calculate } from "@/pdf/calculate";
+import { loadCatalog } from "@/lib/catalog";
 const STORAGE_KEY = "jpglass-manager-workspace-v1";
 interface Context {
   workspace: Workspace;
@@ -48,6 +49,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         )
           throw new Error("Unrecognised saved workspace");
         parsed.documents.forEach((d) => calculate(d.data));
+        parsed.catalog = loadCatalog(parsed.catalog);
         stateRef.current = parsed;
         setWorkspace(parsed);
       }

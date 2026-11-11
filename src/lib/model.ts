@@ -1,5 +1,6 @@
 import type { BusinessSettings, InvoiceData, QuotationData } from "@/pdf/types";
 import { calculate } from "@/pdf/calculate";
+import type { CatalogEntry } from "./catalog";
 export type Kind = "invoice" | "quotation";
 export type Status = "draft" | "sent" | "accepted" | "rejected" | "cancelled";
 export interface Customer {
@@ -33,6 +34,7 @@ export interface Workspace {
   demo: boolean;
   documents: BusinessDocument[];
   customers: Customer[];
+  catalog: CatalogEntry[];
   business: BusinessSettings;
   counters: Record<Kind, number>;
 }

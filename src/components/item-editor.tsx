@@ -1,7 +1,7 @@
 "use client";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowDown, Check, Plus } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import {
   itemFormSchema,
   itemFromForm,
@@ -9,18 +9,10 @@ import {
 } from "@/lib/validation";
 import { calculate, currency } from "@/pdf/calculate";
 import { today } from "@/lib/model";
+import { catalogItem } from "@/lib/catalog";
+import { useWorkspace } from "./workspace-provider";
+import Link from "next/link";
 import { Button } from "./ui/button";
-const services = [
-  "Frameless Shower Glass",
-  "Sliding Shower Glass",
-  "Walk-in Shower Glass",
-  "Glass Balustrade",
-  "Pool Glass Fence",
-  "Stair Glass",
-  "Handrails",
-  "Installation Labour",
-  "Custom Glasswork",
-];
 export const blankItem: ItemValues = {
   description: "",
   quantity: "1",
@@ -38,6 +30,7 @@ export function ItemEditor({
   onSave: (item: ItemValues) => void;
   onCancel: () => void;
 }) {
+  const { workspace } = useWorkspace();
   const {
     register,
     control,
@@ -76,29 +69,38 @@ export function ItemEditor({
         ) : null}
       </label>
       <div>
-        <p className="field-label">QUICK SUGGESTIONS</p>
+        <p className="field-label">SAVED SERVICES & ITEMS</p>
         <div className="service-suggestions">
-          {services.map((service) => (
+          {workspace.catalog.map((entry) => (
             <button
-              key={service}
+              key={entry.id}
               type="button"
-              onClick={() =>
-                setValue("description", service, {
-                  shouldDirty: true,
-                  shouldValidate: true,
-                })
-              }
+              onClick={() => {
+                const defaults = catalogItem(entry);
+                for (const key of Object.keys(
+                  defaults,
+                ) as (keyof ItemValues)[]) {
+                  setValue(key, defaults[key], {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+                }
+              }}
             >
-              {values.description === service ? (
+              {values.description === entry.description ? (
                 <Check size={12} />
               ) : (
                 <Plus size={12} />
               )}{" "}
-              {service}
+              {entry.description}
             </button>
           ))}
         </div>
       </div>
+      <p className="input-hint">
+        Choose an entry to fill its defaults.{" "}
+        <Link href="/settings/services">Manage services & items</Link>
+      </p>
       <div className="form-grid">
         <label className="field">
           Quantity
