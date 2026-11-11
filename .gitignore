@@ -1,0 +1,10 @@
+node_modules/
+tmp/
+.env*
+!.env.example
+
+.next/
+*.tsbuildinfo
+.vercel/
+output/
+.DS_Store

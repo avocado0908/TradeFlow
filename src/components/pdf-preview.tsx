@@ -1,0 +1,136 @@
+"use client";
+import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+const PDFCanvas = dynamic(() => import("./pdf-canvas"), {
+  ssr: false,
+  loading: () => <div className="pdf-canvas-loading">Loading the preview…</div>,
+});
+import { Download, ExternalLink, FileText, RefreshCw } from "lucide-react";
+import { Sheet } from "./ui/sheet";
+import { Button } from "./ui/button";
+import { useWorkspace } from "./workspace-provider";
+import type { BusinessDocument } from "@/lib/model";
+export async function fetchPDF(doc: BusinessDocument, signal?: AbortSignal) {
+  const response = await fetch("/api/pdf", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      kind: doc.kind,
+      data: doc.data,
+      business: doc.business,
+    }),
+    signal,
+  });
+  if (!response.ok) {
+    const error = await response
+      .json()
+      .catch(() => ({ error: "Unable to generate PDF." }));
+    throw new Error(error.error || "Unable to generate PDF.");
+  }
+  return await response.blob();
+}
+export function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+export function pdfFilename(doc: BusinessDocument) {
+  return `JPGlass_${doc.kind === "invoice" ? "Invoice" : "Quotation"}_${doc.data.number.replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`;
+}
+export function PDFPreview({
+  doc,
+  onClose,
+}: {
+  doc: BusinessDocument;
+  onClose: () => void;
+}) {
+  const [blob, setBlob] = useState<Blob | null>(null);
+  const [url, setUrl] = useState("");
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const abort = new AbortController();
+    let objectURL = "";
+    setError("");
+    setBlob(null);
+    setUrl("");
+    fetchPDF(doc, abort.signal)
+      .then((b) => {
+        if (abort.signal.aborted) return;
+        objectURL = URL.createObjectURL(b);
+        setBlob(b);
+        setUrl(objectURL);
+      })
+      .catch((e) => {
+        if (!abort.signal.aborted)
+          setError(e instanceof Error ? e.message : "Unable to generate PDF.");
+      });
+    return () => {
+      abort.abort();
+      if (objectURL) URL.revokeObjectURL(objectURL);
+    };
+  }, [doc, retry]);
+  return (
+    <Sheet
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title="PDF preview"
+      description={`${doc.data.number} · Original JP Glass document design`}
+      wide
+    >
+      <div className="pdf-preview">
+        {error ? (
+          <div className="empty-state">
+            <FileText size={30} />
+            <h3>We couldn’t prepare this PDF.</h3>
+            <p>{error}</p>
+            <Button onClick={() => setRetry(retry + 1)}>
+              <RefreshCw size={15} />
+              Try again
+            </Button>
+          </div>
+        ) : url ? (
+          <>
+            <div className="pdf-mobile-hint">
+              <FileText size={18} />
+              <p>
+                Your PDF is ready.
+                <small>On a phone, use “Open PDF” for the best view.</small>
+              </p>
+            </div>
+            <div className="pdf-canvas-container">
+              {blob ? <PDFCanvas blob={blob} /> : null}
+            </div>
+            <div className="pdf-actions">
+              <Button asChild variant="secondary">
+                <a href={url} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink size={16} />
+                  Open PDF
+                </a>
+              </Button>
+              <Button
+                onClick={() => {
+                  if (blob) downloadBlob(blob, pdfFilename(doc));
+                }}
+              >
+                <Download size={16} />
+                Download PDF
+              </Button>
+            </div>
+          </>
+        ) : (
+          <div className="empty-state">
+            <span className="loading-orbit" />
+            <h3>Preparing your document…</h3>
+            <p>Checking the numbers and putting everything in place.</p>
+          </div>
+        )}
+      </div>
+    </Sheet>
+  );
+}

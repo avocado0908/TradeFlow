@@ -1,0 +1,326 @@
+"use client";
+import Link from "next/link";
+import Image from "next/image";
+import { usePathname } from "next/navigation";
+import { useState, type ReactNode } from "react";
+import {
+  LayoutDashboard,
+  FileText,
+  ReceiptText,
+  UsersRound,
+  Settings2,
+  Plus,
+  Ellipsis,
+  ArrowUpRight,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ChevronRight,
+  Sparkles,
+  ShieldCheck,
+  MonitorSmartphone,
+} from "lucide-react";
+import { Sheet } from "@/components/ui/sheet";
+import { useWorkspace } from "./workspace-provider";
+import { cn } from "@/lib/utils";
+const nav = [
+  {
+    label: "Overview",
+    mobile: "Home",
+    href: "/dashboard",
+    icon: LayoutDashboard,
+  },
+  {
+    label: "Quotations",
+    mobile: "Quotations",
+    href: "/quotations",
+    icon: FileText,
+  },
+  {
+    label: "Invoices",
+    mobile: "Invoices",
+    href: "/invoices",
+    icon: ReceiptText,
+  },
+  {
+    label: "Customers",
+    mobile: "Customers",
+    href: "/customers",
+    icon: UsersRound,
+  },
+  { label: "Settings", mobile: "Settings", href: "/settings", icon: Settings2 },
+];
+export function AppShell({ children }: { children: ReactNode }) {
+  const path = usePathname();
+  const { workspace, ready } = useWorkspace();
+  const [create, setCreate] = useState(false);
+  const [more, setMore] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const active = (href: string) => path.startsWith(href);
+  return (
+    <div className={cn("app-shell", collapsed && "sidebar-collapsed")}>
+      <a href="#main-content" className="skip-link">
+        Skip to content
+      </a>
+      <aside className="sidebar">
+        <Link
+          href="/dashboard"
+          className="sidebar-brand"
+          aria-label="JP Glass Manager home"
+        >
+          <Image
+            src="/jpglass-logo.png"
+            alt="JP Glass"
+            width={49}
+            height={45}
+            style={{ height: "auto" }}
+            priority
+          />
+          <span>
+            JP Glass<span className="brand-caption">MANAGER</span>
+          </span>
+        </Link>
+        <button
+          className="sidebar-toggle icon-button"
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          onClick={() => setCollapsed(!collapsed)}
+        >
+          {collapsed ? (
+            <PanelLeftOpen size={18} />
+          ) : (
+            <PanelLeftClose size={18} />
+          )}
+        </button>
+        <div className="workspace-switch">
+          <span className="workspace-icon">JP</span>
+          <div>
+            <strong>JP Glass workspace</strong>
+            <span>Auckland, New Zealand</span>
+          </div>
+          <span className="workspace-dot" />
+        </div>
+        <p className="nav-eyebrow">WORKSPACE</p>
+        <nav className="sidebar-nav" aria-label="Main navigation">
+          {nav.map(({ href, label, icon: Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              className={cn("sidebar-link", active(href) && "active")}
+              aria-current={active(href) ? "page" : undefined}
+              title={collapsed ? label : undefined}
+            >
+              <Icon size={19} />
+              <span>{label}</span>
+              {href === "/quotations" &&
+              workspace.documents.filter(
+                (d) => d.kind === "quotation" && d.status === "sent",
+              ).length > 0 ? (
+                <span className="nav-count">
+                  {
+                    workspace.documents.filter(
+                      (d) => d.kind === "quotation" && d.status === "sent",
+                    ).length
+                  }
+                </span>
+              ) : null}
+            </Link>
+          ))}
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="device-note">
+            <MonitorSmartphone size={19} />
+            <div>
+              <strong>
+                {workspace.demo
+                  ? "A space to explore"
+                  : "Your device workspace"}
+              </strong>
+              <p>
+                {workspace.demo
+                  ? "Try the workflow with demo data."
+                  : "Drafts are saved in this browser."}
+              </p>
+              <Link href="/settings">
+                Workspace settings <ArrowUpRight size={13} />
+              </Link>
+            </div>
+          </div>
+          <Link href="/settings" className="profile">
+            <span className="avatar">
+              {workspace.business.contactName?.slice(0, 1) || "JP"}
+            </span>
+            <span>
+              <strong>{workspace.business.contactName || "JP Glass"}</strong>
+              <small>Local workspace</small>
+            </span>
+            <Settings2 size={17} />
+          </Link>
+        </div>
+      </aside>
+      <div className="workspace-main">
+        <header className="topbar">
+          <div className="desktop-breadcrumb">
+            Workspace <ChevronRight size={14} />
+            <strong>
+              {nav.find((n) => active(n.href))?.label || "Overview"}
+            </strong>
+          </div>
+          <Link href="/dashboard" className="mobile-brand">
+            <Image
+              src="/jpglass-logo.png"
+              alt="JP Glass logo"
+              width={34}
+              height={32}
+              style={{ height: "auto" }}
+              priority
+            />
+            <span>
+              JP Glass <small>Manager</small>
+            </span>
+          </Link>
+          <div className="topbar-right">
+            <span className="environment-badge">
+              <span />
+              {workspace.demo ? "Demo workspace" : "On this device"}
+            </span>
+            <Link
+              href="/settings"
+              className="avatar avatar-sm"
+              aria-label="Open profile and settings"
+            >
+              {workspace.business.contactName?.slice(0, 1) || "JP"}
+            </Link>
+          </div>
+        </header>
+        <main id="main-content" className="main-content">
+          {ready ? (
+            children
+          ) : (
+            <div className="page-loading" role="status">
+              <span className="loading-orbit" />
+              Opening your workspace…
+            </div>
+          )}
+        </main>
+        <footer className="desktop-footer">
+          <span>JP Glass Manager</span>
+          <span>
+            <ShieldCheck size={13} />{" "}
+            {workspace.demo
+              ? "Demo data · Saved on this device"
+              : "Saved on this device"}
+          </span>
+        </footer>
+      </div>
+      <nav className="bottom-nav" aria-label="Mobile navigation">
+        <Link
+          href="/dashboard"
+          className={cn("bottom-link", active("/dashboard") && "active")}
+          aria-current={active("/dashboard") ? "page" : undefined}
+        >
+          <LayoutDashboard />
+          <span>Home</span>
+        </Link>
+        <Link
+          href="/quotations"
+          className={cn("bottom-link", active("/quotations") && "active")}
+          aria-current={active("/quotations") ? "page" : undefined}
+        >
+          <FileText />
+          <span>Quotations</span>
+        </Link>
+        <button
+          className="bottom-create"
+          onClick={() => setCreate(true)}
+          aria-label="Create new document or customer"
+        >
+          <span>
+            <Plus size={25} />
+          </span>
+          <small>Create</small>
+        </button>
+        <Link
+          href="/invoices"
+          className={cn("bottom-link", active("/invoices") && "active")}
+          aria-current={active("/invoices") ? "page" : undefined}
+        >
+          <ReceiptText />
+          <span>Invoices</span>
+        </Link>
+        <button
+          className={cn(
+            "bottom-link",
+            (active("/customers") || active("/settings")) && "active",
+          )}
+          onClick={() => setMore(true)}
+        >
+          <Ellipsis />
+          <span>More</span>
+        </button>
+      </nav>
+      <Sheet
+        open={create}
+        onOpenChange={setCreate}
+        title="What would you like to create?"
+        description="A few details. A professional document."
+      >
+        <div className="create-options">
+          {[
+            {
+              href: "/quotations/new",
+              title: "New quotation",
+              description: "Turn your next project into a proposal.",
+              icon: FileText,
+            },
+            {
+              href: "/invoices/new",
+              title: "New invoice",
+              description: "Get your work ready for payment.",
+              icon: ReceiptText,
+            },
+            {
+              href: "/customers/new",
+              title: "New customer",
+              description: "Keep their details close at hand.",
+              icon: UsersRound,
+            },
+          ].map(({ href, title, description, icon: Icon }) => (
+            <Link key={href} href={href} onClick={() => setCreate(false)}>
+              <span className="option-icon">
+                <Icon size={23} />
+              </span>
+              <span>
+                <strong>{title}</strong>
+                <small>{description}</small>
+              </span>
+              <ChevronRight size={18} />
+            </Link>
+          ))}
+        </div>
+      </Sheet>
+      <Sheet
+        open={more}
+        onOpenChange={setMore}
+        title="Your workspace"
+        description="Everything else, in one place."
+      >
+        <div className="create-options">
+          {nav.slice(3).map(({ href, label, icon: Icon }) => (
+            <Link key={href} href={href} onClick={() => setMore(false)}>
+              <span className="option-icon">
+                <Icon />
+              </span>
+              <strong>{label}</strong>
+              <ChevronRight size={18} />
+            </Link>
+          ))}
+        </div>
+        <p className="helper-text">
+          <Sparkles size={15} />{" "}
+          {workspace.demo
+            ? "You’re exploring a demo workspace."
+            : "Your workspace is stored on this device."}
+        </p>
+      </Sheet>
+    </div>
+  );
+}
