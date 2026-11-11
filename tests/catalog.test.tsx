@@ -75,3 +75,115 @@ test("catalogue survives storage round trips and rejects malformed or duplicate 
   assert.throws(() => loadCatalog([{ ...entries[0], quantity: "invalid" }]));
   assert.throws(() => loadCatalog([entries[0], entries[0]]));
 });
+
+test("optional catalogue colours carry into document lines without changing the base description", async () => {
+  const { itemDescription } = await import("../src/lib/item-description");
+  const values = catalogFormSchema.parse({
+    ...defaultCatalog()[1],
+    colour: " Gunmetal ",
+    unitPrice: "1200.50",
+  });
+  const line = itemFromForm(catalogItem({ ...values, id: "gunmetal" }));
+  assert.equal(line.description, "Sliding Shower Glass");
+  assert.equal(line.colour, "Gunmetal");
+  assert.equal(itemDescription(line), "Sliding Shower Glass - Gunmetal");
+  assert.equal(
+    itemDescription({ ...line, colour: "" }),
+    "Sliding Shower Glass",
+  );
+  assert.equal(
+    itemDescription({ ...line, colour: "   " }),
+    "Sliding Shower Glass",
+  );
+  assert.equal(
+    itemDescription({ description: "Sliding Shower Glass" }),
+    "Sliding Shower Glass",
+  );
+  assert.equal(
+    catalogFormSchema.safeParse({ ...values, colour: "x".repeat(81) }).success,
+    false,
+  );
+});
+
+test("colour options belong to each service and survive saving without replacing explicit empty lists", () => {
+  const [frameless, sliding] = defaultCatalog();
+  assert.deepEqual(frameless.colourOptions, [
+    "Silver",
+    "Black",
+    "Gunmetal",
+    "Brushed Nickel",
+    "Bronze",
+    "Gold",
+  ]);
+  assert.deepEqual(sliding.colourOptions, []);
+  const customised = {
+    ...sliding,
+    colourOptions: ["White", "Black"],
+    colour: "White",
+  };
+  const reloaded = loadCatalog(
+    JSON.parse(JSON.stringify([frameless, customised])),
+  );
+  assert.deepEqual(reloaded[1].colourOptions, ["White", "Black"]);
+  assert.equal(catalogItem(reloaded[1]).colour, "White");
+  assert.equal(catalogItem(reloaded[1]).catalogId, sliding.id);
+  assert.equal(catalogItem(reloaded[0]).colour, "");
+  assert.deepEqual(
+    loadCatalog([{ ...frameless, colourOptions: [] }])[0].colourOptions,
+    [],
+  );
+});
+
+test("older catalogues gain shower colour options while preserving custom colours", () => {
+  const { colourOptions, ...legacy } = defaultCatalog()[0];
+  const migrated = loadCatalog([{ ...legacy, colour: "White" }])[0];
+  assert.deepEqual(migrated.colourOptions, [...colourOptions!, "White"]);
+  assert.deepEqual(
+    loadCatalog([
+      { ...legacy, description: "Handrails", colour: "Polished" },
+    ])[0].colourOptions,
+    ["Polished"],
+  );
+});
+
+test("settings accepts service-specific colour lists and validates defaults and duplicate names", async () => {
+  const { catalogSettingsSchema, parseColourOptions } =
+    await import("../src/lib/catalog");
+  const settings = {
+    ...defaultCatalog()[0],
+    colourOptionsText: "Silver, Black\nGunmetal\nBrushed Nickel\nBronze\nGold",
+    colour: "Gunmetal",
+  };
+  assert.equal(catalogSettingsSchema.safeParse(settings).success, true);
+  assert.deepEqual(parseColourOptions(" Silver, Black\n Gunmetal\n\n"), [
+    "Silver",
+    "Black",
+    "Gunmetal",
+  ]);
+  assert.equal(
+    catalogSettingsSchema.safeParse({ ...settings, colour: "White" }).success,
+    false,
+  );
+  assert.equal(
+    catalogSettingsSchema.safeParse({
+      ...settings,
+      colourOptionsText: "Black, black",
+    }).success,
+    false,
+  );
+  assert.equal(
+    catalogSettingsSchema.safeParse({
+      ...settings,
+      colourOptionsText: "x".repeat(81),
+    }).success,
+    false,
+  );
+  assert.equal(
+    catalogSettingsSchema.safeParse({
+      ...settings,
+      colourOptionsText: "",
+      colour: "",
+    }).success,
+    true,
+  );
+});

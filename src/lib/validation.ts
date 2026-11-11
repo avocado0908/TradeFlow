@@ -22,11 +22,17 @@ const dollars = z
   .refine((v) => Number(v) <= 100000000, "Amount is too large.");
 export const itemFormSchema = z
   .object({
+    catalogId: z.string().optional(),
     description: z
       .string()
       .trim()
       .min(1, "Describe the service.")
       .max(1200, "Keep descriptions under 1,200 characters."),
+    colour: z
+      .string()
+      .trim()
+      .max(80, "Keep colours under 80 characters.")
+      .optional(),
     quantity: decimal("quantity", true),
     unit: z.string().max(12),
     unitPrice: dollars,
@@ -142,6 +148,8 @@ function toDiscount(type: string, value: string): Discount | undefined {
 export function itemFromForm(item: ItemValues) {
   return {
     description: item.description,
+    catalogId: item.catalogId,
+    colour: item.colour?.trim() || undefined,
     quantity: item.quantity,
     unit: item.unit,
     unitPriceCents: toCents(item.unitPrice),
@@ -217,6 +225,8 @@ export const pdfRequestSchema = z.object({
       .array(
         z.object({
           description: z.string().min(1).max(1200),
+          catalogId: z.string().optional(),
+          colour: z.string().trim().max(80).optional(),
           quantity: decimal("quantity", true),
           unit: z.string().max(12).optional(),
           unitPriceCents: cents,

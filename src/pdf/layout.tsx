@@ -9,6 +9,7 @@ import {
 } from "@react-pdf/renderer";
 import { calculate, currency } from "./calculate";
 import { wrapText, lines } from "./measure";
+import { itemDescription } from "../lib/item-description";
 import type { InvoiceData, QuotationData, TemplateProps } from "./types";
 const navy = "#183A59",
   blue = "#319ACB",
@@ -187,10 +188,11 @@ export function prepareDocument({
     if (
       !item.description.trim() ||
       item.description.length > 1200 ||
-      (item.unit?.length ?? 0) > 12
+      (item.unit?.length ?? 0) > 12 ||
+      (item.colour?.length ?? 0) > 80
     )
       throw new Error(
-        "Line description must contain 1-1200 characters; unit maximum is 12",
+        "Line description must contain 1-1200 characters; unit maximum is 12; colour maximum is 80",
       );
   }
   const billTo = wrapText(
@@ -240,7 +242,7 @@ export function prepareDocument({
     throw new Error("Document number or footer exceeds its available space");
   const pageBodyHeight = 841.89 - 48 - tableTop - 26;
   const descriptions = data.items.map((item) =>
-    wrapText(item.description, 225, 8.2),
+    wrapText(itemDescription(item), 225, 8.2),
   );
   descriptions.forEach((text, i) => {
     if (

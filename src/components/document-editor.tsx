@@ -44,6 +44,7 @@ import {
   documentTotal,
 } from "@/lib/model";
 import { calculate, currency } from "@/pdf/calculate";
+import { itemDescription } from "@/lib/item-description";
 import { useWorkspace } from "./workspace-provider";
 import { Button } from "./ui/button";
 import { Sheet } from "./ui/sheet";
@@ -65,6 +66,8 @@ function formValues(doc?: BusinessDocument): EditorValues {
     items:
       d?.items.map((item) => ({
         description: item.description,
+        catalogId: item.catalogId,
+        colour: item.colour || "",
         quantity: item.quantity,
         unit: item.unit || "",
         unitPrice: (item.unitPriceCents / 100).toFixed(2),
@@ -565,7 +568,7 @@ function EditorForm({
                             {String(i + 1).padStart(2, "0")}
                           </span>
                           <div>
-                            <h3>{item.description}</h3>
+                            <h3>{itemDescription(item)}</h3>
                             <p>
                               {item.quantity}
                               {item.unit ? ` ${item.unit}` : ""} ×{" "}

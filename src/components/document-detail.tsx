@@ -1,4 +1,5 @@
 "use client";
+import { itemDescription } from "@/lib/item-description";
 import { recordHref, customerHref } from "@/lib/paths";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -496,7 +497,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <div>
-                  <h3>{item.description}</h3>
+                  <h3>{itemDescription(item)}</h3>
                   <p>
                     {item.quantity}
                     {item.unit ? ` ${item.unit}` : ""} ×{" "}

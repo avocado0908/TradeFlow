@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   MonitorSmartphone,
@@ -12,12 +12,15 @@ import {
   Trash2,
 } from "lucide-react";
 import {
-  catalogFormSchema,
+  catalogSettingsSchema,
+  parseColourOptions,
+  type CatalogSettingsValues,
   type CatalogEntry,
   type CatalogValues,
 } from "@/lib/catalog";
 import { currency } from "@/pdf/calculate";
 import { toCents } from "@/lib/validation";
+import { itemDescription } from "@/lib/item-description";
 import { useWorkspace } from "./workspace-provider";
 import { SettingsNavigation } from "./settings-navigation";
 import { Button } from "./ui/button";
@@ -32,7 +35,9 @@ export function ServicesSettings() {
   const entries = workspace.catalog.filter(
     (entry) =>
       (filter === "all" || entry.type === filter) &&
-      entry.description.toLowerCase().includes(search.trim().toLowerCase()),
+      itemDescription(entry)
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
   );
 
   function save(values: CatalogValues) {
@@ -125,7 +130,10 @@ export function ServicesSettings() {
                 <Package size={19} />
               </span>
               <div className="catalog-description">
-                <h3>{entry.description}</h3>
+                <h3>{itemDescription(entry)}</h3>
+                {entry.colourOptions?.length ? (
+                  <p>Colours: {entry.colourOptions.join(", ")}</p>
+                ) : null}
                 <p>
                   {entry.type === "service" ? "Service" : "Item"} · Default
                   quantity: {entry.quantity}
@@ -148,7 +156,7 @@ export function ServicesSettings() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={`Edit ${entry.description}`}
+                  aria-label={`Edit ${itemDescription(entry)}`}
                   onClick={() => setEditing(entry)}
                 >
                   <Pencil size={16} />
@@ -156,7 +164,7 @@ export function ServicesSettings() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={`Delete ${entry.description}`}
+                  aria-label={`Delete ${itemDescription(entry)}`}
                   onClick={() => setDeleting(entry)}
                 >
                   <Trash2 size={16} />
@@ -217,7 +225,8 @@ export function ServicesSettings() {
         description="Existing quotations and invoices will keep their original line items."
       >
         <p className="confirmation-description">
-          Remove “{deleting?.description}” from your catalogue?
+          Remove “{deleting ? itemDescription(deleting) : ""}” from your
+          catalogue?
         </p>
         <div className="sheet-actions">
           <Button variant="secondary" onClick={() => setDeleting(null)}>
@@ -259,20 +268,40 @@ function CatalogForm({
 }) {
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<CatalogValues>({
-    resolver: zodResolver(catalogFormSchema),
-    defaultValues: entry ?? {
-      type: "service",
-      description: "",
-      quantity: "1",
-      unit: "",
-      unitPrice: "",
+  } = useForm<CatalogSettingsValues>({
+    resolver: zodResolver(catalogSettingsSchema),
+    defaultValues: {
+      ...entry,
+      colourOptionsText: (entry?.colourOptions ?? []).join("\n"),
+      ...(!entry
+        ? {
+            type: "service",
+            description: "",
+            colour: "",
+            quantity: "1",
+            unit: "",
+            unitPrice: "",
+          }
+        : {}),
     },
   });
+  const colourOptionsText = useWatch({ control, name: "colourOptionsText" });
+  const defaultColour = useWatch({ control, name: "colour" });
+  const colours = parseColourOptions(colourOptionsText || "");
   return (
-    <form className="form-stack" onSubmit={handleSubmit(onSave)} noValidate>
+    <form
+      className="form-stack"
+      onSubmit={handleSubmit(({ colourOptionsText, ...values }) =>
+        onSave({
+          ...values,
+          colourOptions: parseColourOptions(colourOptionsText),
+        }),
+      )}
+      noValidate
+    >
       <label className="field">
         Type
         <select {...register("type")}>
@@ -293,6 +322,48 @@ function CatalogForm({
         ) : null}
       </label>
       <div className="form-grid">
+        <label className="field field-full">
+          Colour options
+          <textarea
+            rows={6}
+            {...register("colourOptionsText")}
+            placeholder={
+              "Silver\nBlack\nGunmetal\nBrushed Nickel\nBronze\nGold"
+            }
+            aria-invalid={!!errors.colourOptionsText}
+          />
+          <small className="input-hint">
+            Enter one colour per line, or separate colours with commas. These
+            options belong only to this service or item.
+          </small>
+          {errors.colourOptionsText ? (
+            <small className="field-error">
+              {errors.colourOptionsText.message}
+            </small>
+          ) : null}
+        </label>
+        <label className="field field-full">
+          Default colour <span className="optional-label">Optional</span>
+          <select {...register("colour")} aria-invalid={!!errors.colour}>
+            <option value="">Choose on each document</option>
+            {defaultColour && !colours.includes(defaultColour) ? (
+              <option value={defaultColour}>
+                {defaultColour} (removed from options)
+              </option>
+            ) : null}
+            {Array.from(new Set(colours)).map((colour) => (
+              <option key={colour} value={colour}>
+                {colour}
+              </option>
+            ))}
+          </select>
+          {errors.colour ? (
+            <small className="field-error">{errors.colour.message}</small>
+          ) : null}
+          <small className="input-hint">
+            Used when adding this entry to a quotation or invoice.
+          </small>
+        </label>
         <label className="field">
           Default quantity
           <input

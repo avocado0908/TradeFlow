@@ -10,11 +10,13 @@ import {
 import { calculate, currency } from "@/pdf/calculate";
 import { today } from "@/lib/model";
 import { catalogItem } from "@/lib/catalog";
+import { itemDescription } from "@/lib/item-description";
 import { useWorkspace } from "./workspace-provider";
 import Link from "next/link";
 import { Button } from "./ui/button";
 export const blankItem: ItemValues = {
   description: "",
+  colour: "",
   quantity: "1",
   unit: "",
   unitPrice: "",
@@ -42,6 +44,12 @@ export function ItemEditor({
     defaultValues: item || blankItem,
   });
   const values = useWatch({ control });
+  const selectedService = values.catalogId
+    ? workspace.catalog.find((entry) => entry.id === values.catalogId)
+    : workspace.catalog.find(
+        (entry) => entry.description === values.description,
+      );
+  const colours = selectedService?.colourOptions ?? [];
   let total = 0;
   try {
     const parsed = itemFormSchema.safeParse(values);
@@ -87,12 +95,16 @@ export function ItemEditor({
                 }
               }}
             >
-              {values.description === entry.description ? (
+              {(
+                values.catalogId
+                  ? values.catalogId === entry.id
+                  : values.description === entry.description
+              ) ? (
                 <Check size={12} />
               ) : (
                 <Plus size={12} />
               )}{" "}
-              {entry.description}
+              {itemDescription(entry)}
             </button>
           ))}
         </div>
@@ -102,6 +114,37 @@ export function ItemEditor({
         <Link href="/settings/services">Manage services & items</Link>
       </p>
       <div className="form-grid">
+        <label className="field field-full">
+          Colour <span className="optional-label">Optional</span>
+          {colours.length ? (
+            <select {...register("colour")} aria-invalid={!!errors.colour}>
+              <option value="">No colour selected</option>
+              {values.colour && !colours.includes(values.colour) ? (
+                <option value={values.colour}>
+                  {values.colour} (previously selected)
+                </option>
+              ) : null}
+              {colours.map((colour) => (
+                <option key={colour} value={colour}>
+                  {colour}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              {...register("colour")}
+              placeholder="e.g. Gunmetal"
+              aria-invalid={!!errors.colour}
+            />
+          )}
+          {errors.colour ? (
+            <small className="field-error">{errors.colour.message}</small>
+          ) : null}
+          <small className="input-hint">
+            Shown after the description on your PDF, e.g. Sliding Shower Glass -
+            Gunmetal.
+          </small>
+        </label>
         <label className="field">
           Quantity
           <input

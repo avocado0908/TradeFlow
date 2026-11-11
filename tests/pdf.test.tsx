@@ -186,3 +186,37 @@ test("browser PDF entry point produces the original templates without a server r
     );
   }
 });
+
+test("invoice and quotation PDFs include optional colours in line descriptions", async () => {
+  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  for (const kind of ["invoice", "quotation"] as const) {
+    const data = {
+      ...base,
+      items: [
+        {
+          description: "Sliding Shower Glass",
+          colour: "Gunmetal",
+          quantity: "1",
+          unitPriceCents: 120000,
+        },
+      ],
+      discount: undefined,
+    };
+    const { buffer } = await generatePDF(kind, data, referenceBusiness);
+    const loadingTask = getDocument({
+      data: new Uint8Array(buffer),
+      useSystemFonts: true,
+    });
+    const pdf = await loadingTask.promise;
+    try {
+      const page = await pdf.getPage(1);
+      const content = await page.getTextContent();
+      const text = content.items
+        .map((item) => ("str" in item ? item.str : ""))
+        .join(" ");
+      assert.ok(text.includes("Sliding Shower Glass - Gunmetal"), text);
+    } finally {
+      await loadingTask.destroy();
+    }
+  }
+});

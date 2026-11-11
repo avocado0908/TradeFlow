@@ -1,6 +1,8 @@
 export type Discount = { type: "percentage" | "fixed"; value: number };
 export interface LineItem {
+  catalogId?: string;
   description: string;
+  colour?: string;
   quantity: string;
   unit?: string;
   /** Integer cents, interpreted according to pricingMode. */
