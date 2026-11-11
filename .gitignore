@@ -8,3 +8,4 @@ tmp/
 .vercel/
 output/
 .DS_Store
+out/

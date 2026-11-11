@@ -1,4 +1,5 @@
 "use client";
+import { recordHref, customerHref } from "@/lib/paths";
 import Link from "next/link";
 import {
   FileText,
@@ -31,7 +32,7 @@ export function DocumentCard({
   const status = documentStatus(doc);
   const Icon = doc.kind === "invoice" ? ReceiptText : FileText;
   return (
-    <Link href={`${routeFor(doc.kind)}/${doc.id}`} className="document-card">
+    <Link href={recordHref(doc.kind, doc.id)} className="document-card">
       <div className={`document-type-icon ${doc.kind}`}>
         <Icon size={20} />
       </div>
@@ -74,7 +75,7 @@ export function DocumentTable({
             <tr key={doc.id}>
               <td>
                 <Link
-                  href={`${routeFor(doc.kind)}/${doc.id}`}
+                  href={recordHref(doc.kind, doc.id)}
                   className="table-customer"
                 >
                   <span
@@ -101,7 +102,7 @@ export function DocumentTable({
               </td>
               <td>
                 <Link
-                  href={`${routeFor(doc.kind)}/${doc.id}`}
+                  href={recordHref(doc.kind, doc.id)}
                   className="icon-button"
                   aria-label={`Open ${doc.data.number}`}
                 >

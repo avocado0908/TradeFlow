@@ -1,4 +1,5 @@
 "use client";
+import { recordHref, customerHref } from "@/lib/paths";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -65,7 +66,7 @@ export function Customers({ startOpen = false }: { startOpen?: boolean }) {
           <Link
             key={c.id}
             className="customer-card panel"
-            href={`/customers/${c.id}`}
+            href={customerHref(c.id)}
           >
             <div className="customer-card-top">
               <span
@@ -126,7 +127,7 @@ export function Customers({ startOpen = false }: { startOpen?: boolean }) {
           onCancel={() => setOpen(false)}
           onSaved={(c) => {
             setOpen(false);
-            router.push(`/customers/${c.id}`);
+            router.push(customerHref(c.id));
           }}
         />
       </Sheet>

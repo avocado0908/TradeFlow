@@ -166,3 +166,23 @@ test("measured long headers and maximum-height rows are handled safely", async (
     /too tall/,
   );
 });
+
+test("browser PDF entry point produces the original templates without a server request", async () => {
+  const { generateBrowserPDF } = await import("../src/pdf/browser");
+  const { readFile } = await import("node:fs/promises");
+  const logo =
+    "data:image/png;base64," +
+    (
+      await readFile(new URL("../assets/jpglass-logo.png", import.meta.url))
+    ).toString("base64");
+  for (const kind of ["invoice", "quotation"] as const) {
+    const blob = await generateBrowserPDF(kind, base, referenceBusiness, logo);
+    assert.equal(blob.type, "application/pdf");
+    assert.equal(
+      Buffer.from(await blob.arrayBuffer())
+        .subarray(0, 4)
+        .toString(),
+      "%PDF",
+    );
+  }
+});

@@ -1,4 +1,5 @@
 "use client";
+import { recordHref, customerHref } from "@/lib/paths";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -114,7 +115,7 @@ export function DocumentEditor({ kind, id }: { kind: Kind; id?: string }) {
           correction.
         </p>
         <Button asChild>
-          <Link href={`${routeFor(kind)}/${id}`}>View document</Link>
+          <Link href={recordHref(kind, id!)}>View document</Link>
         </Button>
       </div>
     );
@@ -297,7 +298,7 @@ function EditorForm({
           leaveRef.current = true;
           reset(v);
           notify(`${title} saved successfully.`);
-          router.push(`${routeFor(kind)}/${saved.id}`);
+          router.push(recordHref(kind, saved.id));
         }
       } catch (e) {
         notify(

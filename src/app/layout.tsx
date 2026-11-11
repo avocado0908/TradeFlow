@@ -2,6 +2,12 @@ import type { Metadata, Viewport } from "next";
 import { WorkspaceProvider } from "@/components/workspace-provider";
 import { AppShell } from "@/components/app-shell";
 import "./globals.css";
+import localFont from "next/font/local";
+const geist = localFont({
+  src: "../../public/geist-latin.woff2",
+  display: "swap",
+  variable: "--font-geist",
+});
 export const metadata: Metadata = {
   title: { default: "JP Glass Manager", template: "%s · JP Glass Manager" },
   description:
@@ -23,7 +29,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en-NZ" data-scroll-behavior="smooth">
-      <body>
+      <body className={`${geist.className} ${geist.variable}`}>
         <WorkspaceProvider>
           <AppShell>{children}</AppShell>
         </WorkspaceProvider>

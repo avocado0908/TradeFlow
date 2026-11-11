@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
+import { assetPath } from "@/lib/paths";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
@@ -55,7 +56,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [create, setCreate] = useState(false);
   const [more, setMore] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const active = (href: string) => path.startsWith(href);
+  const active = (href: string) =>
+    (href === "/dashboard" && path === "/") || path.startsWith(href);
   return (
     <div className={cn("app-shell", collapsed && "sidebar-collapsed")}>
       <a href="#main-content" className="skip-link">
@@ -68,7 +70,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           aria-label="JP Glass Manager home"
         >
           <Image
-            src="/jpglass-logo.png"
+            src={assetPath("/jpglass-logo.png")}
             alt="JP Glass"
             width={49}
             height={45}
@@ -166,7 +168,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <Link href="/dashboard" className="mobile-brand">
             <Image
-              src="/jpglass-logo.png"
+              src={assetPath("/jpglass-logo.png")}
               alt="JP Glass logo"
               width={34}
               height={32}

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
+import { assetPath } from "@/lib/paths";
 function PDFPageCanvas({
   pdf,
   pageNumber,
@@ -81,7 +82,7 @@ export default function PDFCanvas({ blob }: { blob: Blob }) {
     async function load() {
       try {
         const pdfjs = await import("pdfjs-dist");
-        pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+        pdfjs.GlobalWorkerOptions.workerSrc = assetPath("/pdf.worker.min.mjs");
         const data = new Uint8Array(await blob.arrayBuffer());
         if (cancelled) return;
         const task = pdfjs.getDocument({ data });

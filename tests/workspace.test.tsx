@@ -155,3 +155,38 @@ test("PDF payload rejects malformed dates, negative prices and empty items", () 
     false,
   );
 });
+
+test("static record links preserve arbitrary device IDs without dynamic server routes", async () => {
+  const { recordHref, customerHref } = await import("../src/lib/paths");
+  assert.equal(
+    recordHref("invoice", "local-123"),
+    "/invoices/view/?id=local-123",
+  );
+  assert.equal(
+    recordHref("quotation", "test id", true),
+    "/quotations/edit/?id=test%20id",
+  );
+  assert.equal(customerHref("a/b"), "/customers/view/?id=a%2Fb");
+});
+
+test("portable PDF text measurement agrees with the reference Helvetica metrics", async () => {
+  const { textWidth } = await import("../src/pdf/measure");
+  const { default: PDFDocument } = await import("pdfkit");
+  const doc = new PDFDocument({ autoFirstPage: false });
+  for (const bold of [false, true]) {
+    doc.font(bold ? "Helvetica-Bold" : "Helvetica").fontSize(8.5);
+    for (const text of [
+      "JP GLASS BALUSTRADES LIMITED",
+      "12-3136-0660749-00",
+      "TOTAL INCLUDING GST",
+      "AV To Water $2,359.80",
+      "Customer – glass, 2 m²",
+    ]) {
+      assert.ok(
+        Math.abs(textWidth(text, 8.5, bold) - doc.widthOfString(text)) <
+          0.00001,
+        text,
+      );
+    }
+  }
+});

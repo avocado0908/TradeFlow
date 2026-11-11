@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { assetPath } from "@/lib/paths";
 import dynamic from "next/dynamic";
 const PDFCanvas = dynamic(() => import("./pdf-canvas"), {
   ssr: false,
@@ -11,24 +12,26 @@ import { Button } from "./ui/button";
 import { useWorkspace } from "./workspace-provider";
 import type { BusinessDocument } from "@/lib/model";
 export async function fetchPDF(doc: BusinessDocument, signal?: AbortSignal) {
-  const response = await fetch("/api/pdf", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      kind: doc.kind,
-      data: doc.data,
-      business: doc.business,
-    }),
-    signal,
+  if (signal?.aborted)
+    throw new DOMException("PDF generation cancelled", "AbortError");
+  const { pdfRequestSchema } = await import("@/lib/validation");
+  const parsed = pdfRequestSchema.parse({
+    kind: doc.kind,
+    data: doc.data,
+    business: doc.business,
   });
-  if (!response.ok) {
-    const error = await response
-      .json()
-      .catch(() => ({ error: "Unable to generate PDF." }));
-    throw new Error(error.error || "Unable to generate PDF.");
-  }
-  return await response.blob();
+  const { generateBrowserPDF } = await import("@/pdf/browser");
+  const blob = await generateBrowserPDF(
+    parsed.kind,
+    parsed.data,
+    parsed.business,
+    assetPath("/jpglass-logo.png"),
+  );
+  if (signal?.aborted)
+    throw new DOMException("PDF generation cancelled", "AbortError");
+  return blob;
 }
+
 export function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

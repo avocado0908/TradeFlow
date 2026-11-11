@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const config: NextConfig = {
+  output: "export",
+  trailingSlash: true,
+  basePath,
+  images: { unoptimized: true },
   devIndicators: false,
-  serverExternalPackages: ["@react-pdf/renderer", "pdfkit"],
-  outputFileTracingIncludes: { "/api/pdf": ["./assets/jpglass-logo.png"] },
 };
 export default config;

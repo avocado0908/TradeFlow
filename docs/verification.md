@@ -1,13 +1,15 @@
 # Verification record
 
-The tested user story is: a staff member opens the mobile workspace → selects a customer → enters an item and discounts → saves a local draft → previews the server-generated PDF → downloads matching totals.
+## Original local UI checks
 
-- Invoice test: 2 × $1,200, 10% item discount, 5% overall discount. Net $2,052.00; GST $307.80; total $2,359.80. The browser-saved document, mobile PDF canvas and downloaded PDF agree. The downloaded file was opened and its extracted text was checked.
-- Issuing locks editing. A $500 local test payment produces $1,859.80 outstanding and Partially paid status.
-- Accepted quotation QUO-1004 converts to a linked draft invoice with its $2,208.00 total retained and original quotation unchanged.
-- Create bottom sheet, existing-customer selection, new-customer creation, item suggestions and item-edit sheets were exercised in the browser.
-- Dashboard and editor were visually inspected at 375px and 390px viewport widths, plus the desktop dashboard at 1440px. No horizontal overflow was observed at those tested widths; dashboard and customer flows were also checked at 320px. Mobile form inputs use 16px text and 48px minimum heights.
-- PDF generation responds 200 locally with private/no-store headers. Invalid payloads and non-local/cross-origin requests are rejected. Production generation stays disabled pending staff authentication.
-- `npm run typecheck`, `npm test` (15 tests), and `npm run build` passed. Original PDF sample generation and rendering remain available.
+The mobile workflow was exercised from customer selection → item/discount entry → draft save → PDF preview/download. A test invoice with 2 × $1,200, a 10% item discount, a 5% document discount and 15% GST produced net $2,052.00, GST $307.80 and total $2,359.80. A $500 recorded payment produced a $1,859.80 balance. Quotation conversion preserved its original and created a linked draft. Customer creation and mobile sheets were exercised.
 
-This verifies a browser-local Phase 1 experience. No shared database, staff identity, external email delivery, physical phone hardware or live deployment was tested or claimed.
+Responsive layouts were checked at 320px, 375px and 390px widths, and the desktop dashboard at 1440px. Mobile inputs use 16px type and 48px minimum heights.
+
+## GitHub Pages adaptation
+
+The application now exports only static pages. Its production build was tested with `NEXT_PUBLIC_BASE_PATH=/jpglass-management-system`, served by Python's plain static file server under that exact repository subpath. The app root renders the dashboard. Document/customer links use static query-based routes so direct reloads work without server routing.
+
+18 automated tests cover calculations, tax modes, monetary/form validation, document states, static ID links, portable Helvetica measurement against PDFKit, and both PDF generation entry points. Browser PDF generation validates its data locally and uses the same original reference design as the Node sample generator. There is no server API and no document upload.
+
+GitHub Pages activation depends on the repository's Settings → Pages → Source being set to GitHub Actions. Local static build verification does not by itself verify a live GitHub Pages deployment. Shared data, staff authentication, external email delivery and physical iOS/Android devices are not claimed as verified.

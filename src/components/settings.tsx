@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import { assetPath } from "@/lib/paths";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -84,7 +85,7 @@ export function Settings() {
             <div className="form-section-body">
               <div className="settings-logo">
                 <Image
-                  src="/jpglass-logo.png"
+                  src={assetPath("/jpglass-logo.png")}
                   alt="Original JP Glass logo"
                   width={72}
                   height={66}

@@ -1,4 +1,5 @@
 "use client";
+import { recordHref, customerHref } from "@/lib/paths";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -327,7 +328,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
     if (saved) {
       notify("A new draft is ready.");
       setMore(false);
-      router.push(`${routeFor(kind)}/${saved.id}/edit`);
+      router.push(recordHref(kind, saved.id, true));
     }
   };
   const convert = () => {
@@ -340,7 +341,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
     );
     if (previous) {
       notify("An invoice already exists for this quotation.");
-      router.push(`/invoices/${previous.id}`);
+      router.push(recordHref("invoice", previous.id));
       return;
     }
     const converted: BusinessDocument = {
@@ -364,7 +365,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
     const saved = saveDocument(converted);
     if (saved) {
       notify("Draft invoice created. Original quotation preserved.");
-      router.push(`/invoices/${saved.id}/edit`);
+      router.push(recordHref("invoice", saved.id, true));
     }
   };
   const changeStatus = (next: BusinessDocument["status"]) => {
@@ -466,7 +467,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
             {doc.sourceQuotationId ? (
               <Link
                 className="source-quotation"
-                href={`/quotations/${doc.sourceQuotationId}`}
+                href={recordHref("quotation", doc.sourceQuotationId!)}
               >
                 <FileText size={15} />
                 Created from quotation <ArrowUpRight size={14} />
@@ -651,7 +652,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
                 <>
                   <div className="action-divider" />
                   <Button asChild variant="secondary">
-                    <Link href={`${routeFor(kind)}/${doc.id}/edit`}>
+                    <Link href={recordHref(kind, doc.id, true)}>
                       <Pencil size={16} />
                       Edit draft
                     </Link>
@@ -729,7 +730,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
         <div className="action-menu">
           {doc.status === "draft" ? (
             <Link
-              href={`${routeFor(kind)}/${doc.id}/edit`}
+              href={recordHref(kind, doc.id, true)}
               onClick={() => setMore(false)}
             >
               <Pencil size={18} />
