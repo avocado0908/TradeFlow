@@ -88,7 +88,7 @@ test("mobile form and PDF payload share authoritative financial totals", () => {
     email: "test@example.test",
     phone: "",
     billingAddress: "",
-    siteAddress: "",
+    siteAddress: "  10 Example Street, Auckland  ",
     date: "2026-11-11",
     dueDate: "",
     projectTitle: "",
@@ -112,6 +112,27 @@ test("mobile form and PDF payload share authoritative financial totals", () => {
     paymentInstructions: "",
   };
   assert.equal(editorSchema.safeParse(values).success, true);
+  for (const siteAddress of ["", "   ", "\n\t", undefined]) {
+    const parsed = editorSchema.safeParse({ ...values, siteAddress });
+    assert.equal(
+      parsed.success,
+      false,
+      "Installation address must be provided.",
+    );
+    if (!parsed.success)
+      assert.ok(
+        parsed.error.issues.some((issue) => issue.path[0] === "siteAddress"),
+      );
+  }
+  assert.equal(
+    editorSchema.parse(values).billingAddress,
+    "",
+    "Billing address remains optional.",
+  );
+  assert.equal(
+    editorSchema.parse(values).siteAddress,
+    "10 Example Street, Auckland",
+  );
   const data = dataFromForm(values, "INV-TEST");
   const totals = calculate(data);
   assert.equal(totals.totalCents, 235980);

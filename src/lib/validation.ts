@@ -89,7 +89,11 @@ export const editorSchema = z
     email: z.union([z.email("Enter a valid email."), z.literal("")]),
     phone: z.string().max(40),
     billingAddress: z.string().max(300),
-    siteAddress: z.string().max(300),
+    siteAddress: z
+      .string()
+      .trim()
+      .min(1, "Enter the installation / site address.")
+      .max(300, "Keep the site address under 300 characters."),
     date,
     dueDate: z.union([date, z.literal("")]),
     projectTitle: z.string().max(160),

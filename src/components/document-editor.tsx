@@ -43,7 +43,7 @@ import {
   today,
   documentTotal,
 } from "@/lib/model";
-import { calculate, currency } from "@/pdf/calculate";
+import { calculate, currency, discountSummary } from "@/pdf/calculate";
 import { itemDescription } from "@/lib/item-description";
 import { useWorkspace } from "./workspace-provider";
 import { Button } from "./ui/button";
@@ -273,6 +273,7 @@ function EditorForm({
     calculationError =
       e instanceof Error ? e.message : "Check the amounts entered.";
   }
+  const discounts = totals ? discountSummary(totals) : null;
   const buildDoc = (v: EditorValues) => {
     const base = dataFromForm(v, number);
     const data = {
@@ -326,8 +327,7 @@ function EditorForm({
         );
       }
     },
-    () =>
-      notify("Add a customer and at least one valid item to preview.", true),
+    () => notify("Check the highlighted fields before previewing.", true),
   );
   const customers = workspace.customers.filter((c) =>
     `${c.name} ${c.company} ${c.email}`
@@ -463,25 +463,41 @@ function EditorForm({
                       placeholder="Phone number"
                     />
                   </label>
+                </div>
+              ) : null}
+              <div className="form-stack">
+                <label className="field installation-field">
+                  Installation / site address{" "}
+                  <span className="required-dot">*</span>
+                  <textarea
+                    rows={2}
+                    {...register("siteAddress")}
+                    placeholder="Where will the work take place?"
+                    required
+                    aria-required="true"
+                    aria-invalid={!!errors.siteAddress}
+                    aria-describedby={
+                      errors.siteAddress ? "site-address-error" : undefined
+                    }
+                  />
+                  {errors.siteAddress ? (
+                    <small className="field-error" id="site-address-error">
+                      {errors.siteAddress.message}
+                    </small>
+                  ) : null}
+                </label>
+                {showCustomerFields ? (
                   <label className="field field-full">
-                    Billing address
+                    Billing address{" "}
+                    <span className="optional-label">Optional</span>
                     <textarea
                       rows={2}
                       {...register("billingAddress")}
                       placeholder="Street address, suburb, city"
                     />
                   </label>
-                </div>
-              ) : null}
-              <label className="field installation-field">
-                Installation / site address{" "}
-                <span className="optional-label">Optional</span>
-                <textarea
-                  rows={2}
-                  {...register("siteAddress")}
-                  placeholder="Where will the work take place?"
-                />
-              </label>
+                ) : null}
+              </div>
             </div>
           </section>
           <section className="form-section">
@@ -555,14 +571,19 @@ function EditorForm({
                 <div className="line-item-list">
                   {items.map((item, i) => {
                     let amount = 0;
+                    let itemDiscount = 0;
+                    let netAmount = 0;
                     try {
-                      amount = calculate({
+                      const line = calculate({
                         ...dataFromForm(
                           { ...values, items: [item], discountType: "none" },
                           number,
                         ),
                         pricingMode: "exempt",
-                      }).totalCents;
+                      }).lines[0];
+                      amount = line.grossCents;
+                      itemDiscount = line.discountCents;
+                      netAmount = line.totalCents;
                     } catch {}
                     return (
                       <div className="line-item-card" key={i}>
@@ -576,20 +597,19 @@ function EditorForm({
                               {item.quantity}
                               {item.unit ? ` ${item.unit}` : ""} ×{" "}
                               {currency(Number(item.unitPrice || 0) * 100)}
-                              {item.discountType !== "none" &&
-                              Number(item.discountValue) ? (
-                                <span className="line-discount">
-                                  {item.discountType === "percentage"
-                                    ? `${item.discountValue}%`
-                                    : currency(
-                                        Number(item.discountValue) * 100,
-                                      )}{" "}
-                                  off
-                                </span>
-                              ) : null}
                             </p>
                           </div>
-                          <strong>{currency(amount)}</strong>
+                          <span className="line-amount">
+                            <strong>{currency(amount)}</strong>
+                            {itemDiscount ? (
+                              <>
+                                <small className="amount-discount">
+                                  Discount {currency(-itemDiscount)}
+                                </small>
+                                <small>Net {currency(netAmount)}</small>
+                              </>
+                            ) : null}
+                          </span>
                         </div>
                         <div className="line-item-actions">
                           <button type="button" onClick={() => setItemEdit(i)}>
@@ -795,14 +815,18 @@ function EditorForm({
                     ? "Subtotal (incl. GST)"
                     : "Subtotal"}
                 </span>
-                <strong>{currency(totals?.subtotalCents || 0)}</strong>
+                <strong>{currency(discounts?.grossSubtotalCents || 0)}</strong>
               </div>
-              {totals?.documentDiscountCents ? (
-                <div>
-                  <span>Overall discount</span>
-                  <strong>−{currency(totals.documentDiscountCents)}</strong>
-                </div>
-              ) : null}
+              <div>
+                <span>Total discount</span>
+                <strong>
+                  {currency(
+                    discounts?.totalDiscountCents
+                      ? -discounts.totalDiscountCents
+                      : 0,
+                  )}
+                </strong>
+              </div>
               {values.pricingMode === "inclusive" ? (
                 <div>
                   <span>Excluding GST</span>

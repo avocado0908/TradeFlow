@@ -243,3 +243,104 @@ test("invoice and quotation PDFs include colours and multiple option groups in l
     }
   }
 });
+
+test("discount summary combines item and document reductions without changing saved totals", async () => {
+  const { discountSummary } = await import("../src/pdf/calculate");
+  for (const pricingMode of ["exclusive", "inclusive", "exempt"] as const) {
+    const totals = calculate({ ...base, pricingMode });
+    const summary = discountSummary(totals);
+    assert.equal(summary.grossSubtotalCents, 110000);
+    assert.equal(summary.totalDiscountCents, 20000);
+    assert.equal(
+      summary.grossSubtotalCents - summary.totalDiscountCents,
+      pricingMode === "inclusive" ? totals.totalCents : totals.netCents,
+    );
+    assert.equal(
+      totals.subtotalCents,
+      99000,
+      "saved subtotal retains its original meaning",
+    );
+  }
+  const zero = calculate({
+    ...base,
+    discount: undefined,
+    items: [
+      { description: "No discount", quantity: "1", unitPriceCents: 10000 },
+    ],
+  });
+  assert.deepEqual(discountSummary(zero), {
+    grossSubtotalCents: 10000,
+    totalDiscountCents: 0,
+  });
+});
+
+test("PDF discounts sit under the amount and total discount follows subtotal in both templates", async () => {
+  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  for (const kind of ["invoice", "quotation"] as const) {
+    const { buffer } = await generatePDF(kind, base, referenceBusiness);
+    const task = getDocument({
+      data: new Uint8Array(buffer),
+      useSystemFonts: true,
+    });
+    const pdf = await task.promise;
+    try {
+      const content = await (await pdf.getPage(1)).getTextContent();
+      const items = content.items.filter((item) => "str" in item);
+      const text = items.map((item) => item.str).join(" ");
+      assert.ok(text.includes("Discount (10%): -$110.00"), text);
+      assert.ok(text.includes("Net: $990.00"), text);
+      const amountHeader = items.find((item) => item.str === "AMOUNT")!;
+      const itemDiscount = items.find((item) =>
+        item.str.startsWith("Discount (10%)"),
+      )!;
+      assert.ok(itemDiscount.transform[4] >= amountHeader.transform[4] - 1);
+      assert.ok(itemDiscount.transform[5] < amountHeader.transform[5]);
+      const subtotal = items.find((item) => item.str === "SUBTOTAL")!;
+      const totalDiscount = items.find(
+        (item) => item.str === "TOTAL DISCOUNT",
+      )!;
+      assert.ok(totalDiscount.transform[5] < subtotal.transform[5]);
+      const reduction = items.find((item) => item.str === "-$200.00")!;
+      assert.ok(reduction);
+      assert.ok(
+        Math.abs(reduction.transform[5] - totalDiscount.transform[5]) < 1,
+      );
+      assert.ok(text.includes("$1,100.00"));
+      assert.ok(text.includes("$1,035.00"));
+    } finally {
+      await task.destroy();
+    }
+  }
+});
+
+test("multipage discount summaries keep the footer with document content", async () => {
+  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const data = {
+    ...base,
+    items: Array.from({ length: 42 }, (_, index) => ({
+      ...base.items[0],
+      description: `Item ${index + 1}: Shower glass`,
+    })),
+  };
+  const { buffer } = await generatePDF("invoice", data, referenceBusiness);
+  const task = getDocument({
+    data: new Uint8Array(buffer),
+    useSystemFonts: true,
+  });
+  const pdf = await task.promise;
+  try {
+    assert.ok(pdf.numPages > 1);
+    for (let number = 1; number <= pdf.numPages; number++) {
+      const content = await (await pdf.getPage(number)).getTextContent();
+      const text = content.items
+        .map((item) => ("str" in item ? item.str : ""))
+        .join(" ");
+      assert.ok(
+        /Item \d+:|TOTAL DISCOUNT/.test(text),
+        `Page ${number} must contain an item or the totals, rather than just a footer.`,
+      );
+    }
+  } finally {
+    await task.destroy();
+  }
+});

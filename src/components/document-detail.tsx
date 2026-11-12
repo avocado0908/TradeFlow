@@ -48,7 +48,7 @@ import {
   today,
   paidCents,
 } from "@/lib/model";
-import { calculate, currency } from "@/pdf/calculate";
+import { calculate, currency, discountSummary } from "@/pdf/calculate";
 import { toCents } from "@/lib/validation";
 const paymentSchema = z.object({
   amount: z
@@ -291,6 +291,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
     );
   const status = documentStatus(doc);
   const totals = calculate(doc.data);
+  const discounts = discountSummary(totals);
   const invoice = kind === "invoice";
   const balance = documentBalance(doc);
   const activeInvoice =
@@ -503,13 +504,18 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
                     {item.unit ? ` ${item.unit}` : ""} ×{" "}
                     {currency(item.unitPriceCents)}
                   </p>
-                  {totals.lines[i].discountCents ? (
-                    <small>
-                      Discount {currency(totals.lines[i].discountCents)}
-                    </small>
-                  ) : null}
                 </div>
-                <strong>{currency(totals.lines[i].totalCents)}</strong>
+                <span className="line-amount">
+                  <strong>{currency(totals.lines[i].grossCents)}</strong>
+                  {totals.lines[i].discountCents ? (
+                    <>
+                      <small className="amount-discount">
+                        Discount {currency(-totals.lines[i].discountCents)}
+                      </small>
+                      <small>Net {currency(totals.lines[i].totalCents)}</small>
+                    </>
+                  ) : null}
+                </span>
               </div>
             ))}
             <div className="detail-calculations">
@@ -519,14 +525,18 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
                     ? "Subtotal (incl. GST)"
                     : "Subtotal"}
                 </span>
-                <strong>{currency(totals.subtotalCents)}</strong>
+                <strong>{currency(discounts.grossSubtotalCents)}</strong>
               </div>
-              {totals.documentDiscountCents ? (
-                <div>
-                  <span>Document discount</span>
-                  <strong>−{currency(totals.documentDiscountCents)}</strong>
-                </div>
-              ) : null}
+              <div>
+                <span>Total discount</span>
+                <strong>
+                  {currency(
+                    discounts.totalDiscountCents
+                      ? -discounts.totalDiscountCents
+                      : 0,
+                  )}
+                </strong>
+              </div>
               {doc.data.pricingMode === "inclusive" ? (
                 <div>
                   <span>Subtotal excluding GST</span>

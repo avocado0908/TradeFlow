@@ -4994,3 +4994,15 @@ small {
     grid-row: 1;
   }
 }
+
+.line-amount {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex-shrink: 0;
+  text-align: right;
+  color: #506a88;
+}
+.line-amount strong { font-size: 14px; font-weight: 550; white-space: nowrap; }
+.line-amount small, .detail-service .line-amount small { font-size: 10px; line-height: 1.5; margin: 0; }
+.line-amount .amount-discount, .detail-service .line-amount .amount-discount { color: #63836c; }

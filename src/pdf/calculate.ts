@@ -81,3 +81,23 @@ export function currency(cents: number) {
     currency: "NZD",
   }).format(cents / 100);
 }
+
+/** Presentation totals before all discounts; saved financial snapshots stay unchanged. */
+export function discountSummary(totals: ReturnType<typeof calculate>) {
+  const itemDiscount = totals.lines.reduce(
+    (sum, line) => sum.plus(line.discountCents),
+    new Decimal(0),
+  );
+  const grossSubtotal = new Decimal(totals.subtotalCents)
+    .plus(itemDiscount)
+    .toNumber();
+  const totalDiscount = itemDiscount
+    .plus(totals.documentDiscountCents)
+    .toNumber();
+  if (![grossSubtotal, totalDiscount].every(Number.isSafeInteger))
+    throw new Error("Document exceeds safe monetary range");
+  return {
+    grossSubtotalCents: grossSubtotal,
+    totalDiscountCents: totalDiscount,
+  };
+}

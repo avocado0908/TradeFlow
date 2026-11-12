@@ -7,7 +7,7 @@ import {
   Image,
   StyleSheet,
 } from "@react-pdf/renderer";
-import { calculate, currency } from "./calculate";
+import { calculate, currency, discountSummary } from "./calculate";
 import { wrapText, lines } from "./measure";
 import { itemDescription } from "../lib/item-description";
 import { optionSelectionsSchema } from "../lib/item-options";
@@ -181,6 +181,7 @@ export function prepareDocument({
   kind: "INVOICE" | "QUOTATION";
 }) {
   const c = calculate(data);
+  const discounts = discountSummary(c);
   const invoice = kind === "INVOICE";
   const date = displayDate(data.date);
   if (!data.number.trim() || !data.customer.name.trim())
@@ -263,6 +264,7 @@ export function prepareDocument({
   if (expiry) displayDate(expiry);
   return {
     c,
+    discounts,
     invoice,
     date,
     billTo,
@@ -289,6 +291,7 @@ export function BusinessDocument({
 }) {
   const {
     c,
+    discounts,
     invoice,
     date,
     billTo,
@@ -304,6 +307,13 @@ export function BusinessDocument({
     terms,
     expiry,
   } = prepareDocument({ data, business: b, logo, kind });
+  const summaryEndsDocument = !(
+    expiry ||
+    data.notes ||
+    terms ||
+    b.address ||
+    (invoice && (data.paymentReference || data.paymentInstructions))
+  );
   return (
     <Document
       title={`${kind} ${data.number}`}
@@ -373,14 +383,6 @@ export function BusinessDocument({
               <Text style={{ fontSize: 8.2, lineHeight: 1.3 }}>
                 {descriptions[i]}
               </Text>
-              {c.lines[i].discountCents > 0 && (
-                <Text style={{ fontSize: 7, marginTop: 3, lineHeight: 1.2 }}>
-                  Discount:{" "}
-                  {item.discount?.type === "percentage"
-                    ? `${item.discount.value}% (${currency(c.lines[i].discountCents)})`
-                    : currency(c.lines[i].discountCents)}
-                </Text>
-              )}
             </View>
             <Text style={[s.tableCell, s.qty]}>
               {item.quantity}
@@ -390,9 +392,29 @@ export function BusinessDocument({
               {currency(item.unitPriceCents)}
               {item.unit ? ` / ${item.unit}` : ""}
             </Text>
-            <Text style={[s.tableCell, s.amount]}>
-              {currency(c.lines[i].totalCents)}
-            </Text>
+            <View style={[s.tableCell, s.amount]}>
+              <Text>{currency(c.lines[i].grossCents)}</Text>
+              {c.lines[i].discountCents > 0 ? (
+                <>
+                  <Text style={{ fontSize: 7, marginTop: 4, lineHeight: 1.2 }}>
+                    Discount
+                    {item.discount?.type === "percentage"
+                      ? ` (${item.discount.value}%)`
+                      : ""}
+                    : {currency(-c.lines[i].discountCents)}
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 7.5,
+                      marginTop: 4,
+                      fontFamily: "Helvetica-Bold",
+                    }}
+                  >
+                    Net: {currency(c.lines[i].totalCents)}
+                  </Text>
+                </>
+              ) : null}
+            </View>
           </View>
         ))}
         {Array.from({ length: Math.max(0, 4 - data.items.length) }, (_, i) => (
@@ -416,21 +438,29 @@ export function BusinessDocument({
             ))}
           </View>
         ))}
-        <View style={s.summary} wrap={false}>
+        <View
+          style={s.summary}
+          wrap={false}
+          minPresenceAhead={summaryEndsDocument ? 70 : 0}
+        >
           <Sum
             label={
               data.pricingMode === "inclusive"
                 ? "SUBTOTAL INCLUDING GST"
                 : "SUBTOTAL"
             }
-            value={c.subtotalCents}
+            value={discounts.grossSubtotalCents}
           />
-          {c.documentDiscountCents > 0 && (
-            <Sum label="DOCUMENT DISCOUNT" value={-c.documentDiscountCents} />
-          )}
-          {c.documentDiscountCents > 0 && data.pricingMode !== "inclusive" && (
-            <Sum label="NET SUBTOTAL" value={c.netCents} />
-          )}
+          <Sum
+            label="TOTAL DISCOUNT"
+            value={
+              discounts.totalDiscountCents ? -discounts.totalDiscountCents : 0
+            }
+          />
+          {discounts.totalDiscountCents > 0 &&
+            data.pricingMode !== "inclusive" && (
+              <Sum label="NET SUBTOTAL" value={c.netCents} />
+            )}
           {data.pricingMode === "inclusive" && (
             <Sum label="SUBTOTAL EXCLUDING GST" value={c.netCents} />
           )}

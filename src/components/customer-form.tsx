@@ -97,20 +97,20 @@ export function CustomerForm({
           />
         </label>
         <label className="field field-full">
-          Billing address
-          <textarea
-            rows={2}
-            {...register("billingAddress")}
-            placeholder="Street address, suburb, city"
-            autoComplete="street-address"
-          />
-        </label>
-        <label className="field field-full">
           Installation address
           <textarea
             rows={2}
             {...register("siteAddress")}
             placeholder="Where will the work take place?"
+          />
+        </label>
+        <label className="field field-full">
+          Billing address <span className="optional-label">Optional</span>
+          <textarea
+            rows={2}
+            {...register("billingAddress")}
+            placeholder="Street address, suburb, city"
+            autoComplete="street-address"
           />
         </label>
         <label className="field field-full">
