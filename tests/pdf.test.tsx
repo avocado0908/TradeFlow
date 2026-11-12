@@ -187,7 +187,7 @@ test("browser PDF entry point produces the original templates without a server r
   }
 });
 
-test("invoice and quotation PDFs include optional colours in line descriptions", async () => {
+test("invoice and quotation PDFs include colours and multiple option groups in line descriptions", async () => {
   const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
   for (const kind of ["invoice", "quotation"] as const) {
     const data = {
@@ -198,6 +198,25 @@ test("invoice and quotation PDFs include optional colours in line descriptions",
           colour: "Gunmetal",
           quantity: "1",
           unitPriceCents: 120000,
+        },
+        {
+          description: "Fence glass",
+          quantity: "1",
+          unitPriceCents: 107575,
+          optionSelections: [
+            {
+              groupId: "frame",
+              choiceId: "black",
+              name: "Frame colour",
+              value: "Black",
+            },
+            {
+              groupId: "glass",
+              choiceId: "clear",
+              name: "Glass",
+              value: "Clear",
+            },
+          ],
         },
       ],
       discount: undefined,
@@ -215,6 +234,10 @@ test("invoice and quotation PDFs include optional colours in line descriptions",
         .map((item) => ("str" in item ? item.str : ""))
         .join(" ");
       assert.ok(text.includes("Sliding Shower Glass - Gunmetal"), text);
+      assert.ok(
+        text.includes("Fence glass - Frame colour: Black, Glass: Clear"),
+        text,
+      );
     } finally {
       await loadingTask.destroy();
     }

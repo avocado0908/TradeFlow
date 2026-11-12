@@ -9,7 +9,8 @@ import {
 } from "@/lib/validation";
 import { calculate, currency } from "@/pdf/calculate";
 import { today } from "@/lib/model";
-import { catalogItem, catalogUnitPrice } from "@/lib/catalog";
+import { catalogItem, catalogOptionGroups } from "@/lib/catalog";
+import { configuredPrice, type OptionSelection } from "@/lib/item-options";
 import { itemDescription } from "@/lib/item-description";
 import { useWorkspace } from "./workspace-provider";
 import Link from "next/link";
@@ -17,6 +18,7 @@ import { Button } from "./ui/button";
 export const blankItem: ItemValues = {
   description: "",
   colour: "",
+  optionSelections: [],
   quantity: "1",
   unit: "",
   unitPrice: "",
@@ -33,15 +35,43 @@ export function ItemEditor({
   onCancel: () => void;
 }) {
   const { workspace } = useWorkspace();
+  const initialService = item?.catalogId
+    ? workspace.catalog.find((entry) => entry.id === item.catalogId)
+    : workspace.catalog.find(
+        (entry) => entry.description === item?.description,
+      );
+  const initialGroups = initialService
+    ? catalogOptionGroups(initialService)
+    : [];
+  const legacySelections = initialGroups.flatMap((group) => {
+    const choice =
+      group.name.toLowerCase() === "colour"
+        ? group.choices.find((choice) => choice.name === item?.colour)
+        : undefined;
+    return choice
+      ? [
+          {
+            groupId: group.id,
+            choiceId: choice.id,
+            name: group.name,
+            value: choice.name,
+          },
+        ]
+      : [];
+  });
   const {
     register,
     control,
     setValue,
+    setError,
+    clearErrors,
     handleSubmit,
     formState: { errors },
   } = useForm<ItemValues>({
     resolver: zodResolver(itemFormSchema),
-    defaultValues: item || blankItem,
+    defaultValues: item
+      ? { ...item, optionSelections: item.optionSelections ?? legacySelections }
+      : blankItem,
   });
   const values = useWatch({ control });
   const selectedService = values.catalogId
@@ -49,20 +79,32 @@ export function ItemEditor({
     : workspace.catalog.find(
         (entry) => entry.description === values.description,
       );
-  const colours = selectedService?.colourOptions ?? [];
-  const colourField = register("colour", {
-    onChange: (event) => {
-      if (selectedService)
-        setValue(
-          "unitPrice",
-          catalogUnitPrice(selectedService, event.target.value),
-          {
-            shouldDirty: true,
-            shouldValidate: true,
-          },
-        );
-    },
-  });
+  const groups = selectedService ? catalogOptionGroups(selectedService) : [];
+  const selections = (values.optionSelections ?? []) as OptionSelection[];
+  function chooseOption(groupId: string, choiceId: string) {
+    const group = groups.find((group) => group.id === groupId);
+    if (!group || !selectedService) return;
+    const choice = group.choices.find((choice) => choice.id === choiceId);
+    const next = selections.filter((option) => option.groupId !== groupId);
+    if (choice)
+      next.push({ groupId, choiceId, name: group.name, value: choice.name });
+    next.sort((a, b) => {
+      const ai = groups.findIndex((group) => group.id === a.groupId);
+      const bi = groups.findIndex((group) => group.id === b.groupId);
+      return (ai < 0 ? groups.length : ai) - (bi < 0 ? groups.length : bi);
+    });
+    setValue("optionSelections", next, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+    setValue("colour", "", { shouldDirty: true });
+    setValue(
+      "unitPrice",
+      configuredPrice(selectedService.unitPrice, groups, next),
+      { shouldDirty: true, shouldValidate: true },
+    );
+    clearErrors("optionSelections");
+  }
   let total = 0;
   try {
     const parsed = itemFormSchema.safeParse(values);
@@ -76,7 +118,26 @@ export function ItemEditor({
       }).totalCents;
   } catch {}
   return (
-    <form className="form-stack" onSubmit={handleSubmit(onSave)}>
+    <form
+      className="form-stack"
+      onSubmit={handleSubmit((values) => {
+        const missing = groups.filter(
+          (group) =>
+            group.required &&
+            !(values.optionSelections ?? []).some(
+              (option) => option.groupId === group.id,
+            ),
+        );
+        if (missing.length) {
+          setError("optionSelections", {
+            type: "required",
+            message: `Choose ${missing.map((group) => group.name).join(", ")}.`,
+          });
+          return;
+        }
+        onSave(values);
+      })}
+    >
       <label className="field">
         Service or description
         <textarea
@@ -127,37 +188,75 @@ export function ItemEditor({
         <Link href="/settings/services">Manage services & items</Link>
       </p>
       <div className="form-grid">
-        <label className="field field-full">
-          Colour <span className="optional-label">Optional</span>
-          {colours.length ? (
-            <select {...colourField} aria-invalid={!!errors.colour}>
-              <option value="">No colour selected</option>
-              {values.colour && !colours.includes(values.colour) ? (
-                <option value={values.colour}>
-                  {values.colour} (previously selected)
-                </option>
-              ) : null}
-              {colours.map((colour) => (
-                <option key={colour} value={colour}>
-                  {colour}
-                </option>
-              ))}
-            </select>
-          ) : (
+        {groups.map((group) => {
+          const selected = selections.find(
+            (option) => option.groupId === group.id,
+          );
+          return (
+            <label className="field field-full" key={group.id}>
+              {group.name}{" "}
+              <span className="optional-label">
+                {group.required ? "Required" : "Optional"}
+              </span>
+              <select
+                value={selected?.choiceId ?? ""}
+                onChange={(event) => chooseOption(group.id, event.target.value)}
+                aria-invalid={!!errors.optionSelections}
+              >
+                <option value="">Choose {group.name.toLowerCase()}</option>
+                {selected &&
+                !group.choices.some(
+                  (choice) => choice.id === selected.choiceId,
+                ) ? (
+                  <option value={selected.choiceId}>
+                    {selected.value} (previously selected)
+                  </option>
+                ) : null}
+                {group.choices.map((choice) => (
+                  <option key={choice.id} value={choice.id}>
+                    {choice.name}
+                    {choice.price !== ""
+                      ? ` — ${group.pricing === "extra" ? "+" : ""}${currency(Number(choice.price) * 100)} / unit`
+                      : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+          );
+        })}
+        {selections
+          .filter(
+            (option) => !groups.some((group) => group.id === option.groupId),
+          )
+          .map((option) => (
+            <p className="input-hint field-full" key={option.groupId}>
+              Saved {option.name}: {option.value}
+            </p>
+          ))}
+        {errors.optionSelections ? (
+          <p className="field-error field-full" role="alert">
+            {errors.optionSelections.message || "Check the selected options."}
+          </p>
+        ) : null}
+        {!groups.length && !selections.length ? (
+          <label className="field field-full">
+            Colour <span className="optional-label">Optional</span>
             <input
-              {...colourField}
+              {...register("colour")}
               placeholder="e.g. Gunmetal"
               aria-invalid={!!errors.colour}
             />
-          )}
-          {errors.colour ? (
-            <small className="field-error">{errors.colour.message}</small>
-          ) : null}
-          <small className="input-hint">
-            Shown after the description on your PDF, e.g. Sliding Shower Glass -
-            Gunmetal.
-          </small>
-        </label>
+            {errors.colour ? (
+              <small className="field-error">{errors.colour.message}</small>
+            ) : null}
+          </label>
+        ) : null}
+        {groups.length ? (
+          <p className="input-hint field-full">
+            Selected options appear on your PDF. Changing a choice fills the
+            configured unit price; you can adjust it below for this project.
+          </p>
+        ) : null}
         <label className="field">
           Quantity
           <input

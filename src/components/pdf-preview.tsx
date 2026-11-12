@@ -85,6 +85,7 @@ export function PDFPreview({
       title="PDF preview"
       description={`${doc.data.number} · Original JP Glass document design`}
       wide
+      layout="preview"
     >
       <div className="pdf-preview">
         {error ? (

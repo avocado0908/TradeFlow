@@ -88,11 +88,11 @@ test("optional catalogue colours carry into document lines without changing the 
   assert.equal(line.colour, "Gunmetal");
   assert.equal(itemDescription(line), "Sliding Shower Glass - Gunmetal");
   assert.equal(
-    itemDescription({ ...line, colour: "" }),
+    itemDescription({ ...line, colour: "", optionSelections: [] }),
     "Sliding Shower Glass",
   );
   assert.equal(
-    itemDescription({ ...line, colour: "   " }),
+    itemDescription({ ...line, colour: "   ", optionSelections: [] }),
     "Sliding Shower Glass",
   );
   assert.equal(

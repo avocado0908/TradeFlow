@@ -67,6 +67,9 @@ function formValues(doc?: BusinessDocument): EditorValues {
       d?.items.map((item) => ({
         description: item.description,
         catalogId: item.catalogId,
+        optionSelections: item.optionSelections?.map((option) => ({
+          ...option,
+        })),
         colour: item.colour || "",
         quantity: item.quantity,
         unit: item.unit || "",

@@ -1,8 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Controller, useForm, useWatch } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import {
   MonitorSmartphone,
   Package,
@@ -12,9 +10,7 @@ import {
   Trash2,
 } from "lucide-react";
 import {
-  catalogSettingsSchema,
-  parseColourOptions,
-  type CatalogSettingsValues,
+  catalogOptionGroups,
   type CatalogEntry,
   type CatalogValues,
 } from "@/lib/catalog";
@@ -25,6 +21,7 @@ import { useWorkspace } from "./workspace-provider";
 import { SettingsNavigation } from "./settings-navigation";
 import { Button } from "./ui/button";
 import { Sheet } from "./ui/sheet";
+import { CatalogForm } from "./catalog-form";
 
 export function ServicesSettings() {
   const { workspace, update, notify, storage, saving, canManageSettings } =
@@ -36,7 +33,12 @@ export function ServicesSettings() {
   const entries = workspace.catalog.filter(
     (entry) =>
       (filter === "all" || entry.type === filter) &&
-      itemDescription(entry)
+      `${itemDescription(entry)} ${catalogOptionGroups(entry)
+        .map(
+          (group) =>
+            `${group.name} ${group.choices.map((choice) => choice.name).join(" ")}`,
+        )
+        .join(" ")}`
         .toLowerCase()
         .includes(search.trim().toLowerCase()),
   );
@@ -139,9 +141,12 @@ export function ServicesSettings() {
               </span>
               <div className="catalog-description">
                 <h3>{itemDescription(entry)}</h3>
-                {entry.colourOptions?.length ? (
-                  <p>Colours: {entry.colourOptions.join(", ")}</p>
-                ) : null}
+                {catalogOptionGroups(entry).map((group) => (
+                  <p key={group.id}>
+                    {group.name}:{" "}
+                    {group.choices.map((choice) => choice.name).join(", ")}
+                  </p>
+                ))}
                 <p>
                   {entry.type === "service" ? "Service" : "Item"} · Default
                   quantity: {entry.quantity}
@@ -212,6 +217,7 @@ export function ServicesSettings() {
       </p>
       <Sheet
         open={editing !== null}
+        wide
         onOpenChange={(open) => {
           if (!open) setEditing(null);
         }}
@@ -268,247 +274,5 @@ export function ServicesSettings() {
         </div>
       </Sheet>
     </div>
-  );
-}
-
-function CatalogForm({
-  entry,
-  onSave,
-  onCancel,
-}: {
-  entry?: CatalogEntry;
-  onSave: (values: CatalogValues) => Promise<void>;
-  onCancel: () => void;
-}) {
-  const {
-    register,
-    control,
-    getValues,
-    setValue,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<CatalogSettingsValues>({
-    resolver: zodResolver(catalogSettingsSchema),
-    defaultValues: {
-      ...entry,
-      colourOptionsText: (entry?.colourOptions ?? []).join("\n"),
-      colourPrices: entry?.colourPrices ?? [],
-      ...(!entry
-        ? {
-            type: "service",
-            description: "",
-            colour: "",
-            quantity: "1",
-            unit: "",
-            unitPrice: "",
-          }
-        : {}),
-    },
-  });
-  const colourOptionsText = useWatch({ control, name: "colourOptionsText" });
-  const defaultColour = useWatch({ control, name: "colour" });
-  const colours = parseColourOptions(colourOptionsText || "");
-  return (
-    <form
-      className="form-stack"
-      onSubmit={(event) => {
-        const activeColours = parseColourOptions(
-          getValues("colourOptionsText"),
-        );
-        setValue(
-          "colourPrices",
-          (getValues("colourPrices") ?? []).filter((price) =>
-            activeColours.includes(price.colour),
-          ),
-        );
-        return handleSubmit(({ colourOptionsText, ...values }) =>
-          onSave({
-            ...values,
-            colourOptions: parseColourOptions(colourOptionsText),
-            colourPrices: values.colourPrices?.filter((price) =>
-              parseColourOptions(colourOptionsText).includes(price.colour),
-            ),
-          }),
-        )(event);
-      }}
-      noValidate
-    >
-      <label className="field">
-        Type
-        <select {...register("type")}>
-          <option value="service">Service</option>
-          <option value="item">Item</option>
-        </select>
-      </label>
-      <label className="field">
-        Name or description
-        <textarea
-          rows={3}
-          {...register("description")}
-          placeholder="e.g. Frameless Shower Glass"
-          aria-invalid={!!errors.description}
-        />
-        {errors.description ? (
-          <small className="field-error">{errors.description.message}</small>
-        ) : null}
-      </label>
-      <div className="form-grid">
-        <label className="field field-full">
-          Colour options
-          <textarea
-            rows={6}
-            {...register("colourOptionsText")}
-            placeholder={
-              "Silver\nBlack\nGunmetal\nBrushed Nickel\nBronze\nGold"
-            }
-            aria-invalid={!!errors.colourOptionsText}
-          />
-          <small className="input-hint">
-            Enter one colour per line, or separate colours with commas. These
-            options belong only to this service or item.
-          </small>
-          {errors.colourOptionsText ? (
-            <small className="field-error">
-              {errors.colourOptionsText.message}
-            </small>
-          ) : null}
-        </label>
-        {colours.length ? (
-          <div className="field-full form-stack">
-            <div>
-              <h3>Prices by colour</h3>
-              <p className="input-hint">
-                Set a unit price for each colour. Leave blank to use the default
-                unit price below.
-              </p>
-            </div>
-            <Controller
-              name="colourPrices"
-              control={control}
-              render={({ field }) => (
-                <div className="form-grid">
-                  {Array.from(new Set(colours)).map((colour) => {
-                    const index = (field.value ?? []).findIndex(
-                      (price) => price.colour === colour,
-                    );
-                    const error =
-                      index >= 0
-                        ? errors.colourPrices?.[index]?.unitPrice
-                        : undefined;
-                    return (
-                      <label className="field" key={colour}>
-                        {colour} unit price (NZD)
-                        <div className="money-input">
-                          <span>$</span>
-                          <input
-                            inputMode="decimal"
-                            placeholder="Use default price"
-                            value={
-                              index >= 0
-                                ? (field.value?.[index].unitPrice ?? "")
-                                : ""
-                            }
-                            aria-invalid={!!error}
-                            onBlur={field.onBlur}
-                            onChange={(event) => {
-                              const prices = [...(field.value ?? [])];
-                              if (index >= 0)
-                                prices[index] = {
-                                  colour,
-                                  unitPrice: event.target.value,
-                                };
-                              else
-                                prices.push({
-                                  colour,
-                                  unitPrice: event.target.value,
-                                });
-                              field.onChange(prices);
-                            }}
-                          />
-                        </div>
-                        {error ? (
-                          <small className="field-error">{error.message}</small>
-                        ) : null}
-                      </label>
-                    );
-                  })}
-                </div>
-              )}
-            />
-          </div>
-        ) : null}
-        <label className="field field-full">
-          Default colour <span className="optional-label">Optional</span>
-          <select {...register("colour")} aria-invalid={!!errors.colour}>
-            <option value="">Choose on each document</option>
-            {defaultColour && !colours.includes(defaultColour) ? (
-              <option value={defaultColour}>
-                {defaultColour} (removed from options)
-              </option>
-            ) : null}
-            {Array.from(new Set(colours)).map((colour) => (
-              <option key={colour} value={colour}>
-                {colour}
-              </option>
-            ))}
-          </select>
-          {errors.colour ? (
-            <small className="field-error">{errors.colour.message}</small>
-          ) : null}
-          <small className="input-hint">
-            Used when adding this entry to a quotation or invoice.
-          </small>
-        </label>
-        <label className="field">
-          Default quantity
-          <input
-            inputMode="decimal"
-            {...register("quantity")}
-            aria-invalid={!!errors.quantity}
-          />
-          {errors.quantity ? (
-            <small className="field-error">{errors.quantity.message}</small>
-          ) : null}
-        </label>
-        <label className="field">
-          Unit
-          <select {...register("unit")}>
-            <option value="">No unit</option>
-            <option value="m">Metres (m)</option>
-            <option value="m²">Square metres (m²)</option>
-            <option value="each">Each</option>
-            <option value="job">Job</option>
-            <option value="hr">Hours (hr)</option>
-          </select>
-        </label>
-        <label className="field field-full">
-          Default unit price (NZD)
-          <div className="money-input">
-            <span>$</span>
-            <input
-              inputMode="decimal"
-              {...register("unitPrice")}
-              placeholder="Optional"
-              aria-invalid={!!errors.unitPrice}
-            />
-          </div>
-          <small className="input-hint">
-            Used when the selected colour has no price of its own. Leave blank
-            to enter a price for each project.
-          </small>
-          {errors.unitPrice ? (
-            <small className="field-error">{errors.unitPrice.message}</small>
-          ) : null}
-        </label>
-      </div>
-      <div className="sheet-actions">
-        <Button type="button" variant="secondary" onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button type="submit" disabled={isSubmitting}>
-          Save {entry ? "changes" : "entry"}
-        </Button>
-      </div>
-    </form>
   );
 }

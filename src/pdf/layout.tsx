@@ -10,6 +10,7 @@ import {
 import { calculate, currency } from "./calculate";
 import { wrapText, lines } from "./measure";
 import { itemDescription } from "../lib/item-description";
+import { optionSelectionsSchema } from "../lib/item-options";
 import type { InvoiceData, QuotationData, TemplateProps } from "./types";
 const navy = "#183A59",
   blue = "#319ACB",
@@ -185,6 +186,7 @@ export function prepareDocument({
   if (!data.number.trim() || !data.customer.name.trim())
     throw new Error("Document number and customer name are required");
   for (const item of data.items) {
+    optionSelectionsSchema.parse(item.optionSelections ?? []);
     if (
       !item.description.trim() ||
       item.description.length > 1200 ||

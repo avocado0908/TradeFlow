@@ -1,5 +1,11 @@
 import { z } from "zod";
 import { itemFormSchema, type ItemValues } from "./validation";
+import {
+  optionGroupsSchema,
+  configuredPrice,
+  defaultSelections,
+  type OptionGroup,
+} from "./item-options";
 
 export const showerColours = [
   "Silver",
@@ -40,6 +46,7 @@ const colourPricesSchema = z
     "Remove duplicate colour prices.",
   );
 export const catalogFormSchema = z.object({
+  optionGroups: optionGroupsSchema.optional(),
   type: z.enum(["service", "item"]),
   description: itemFormSchema.shape.description,
   colour: itemFormSchema.shape.colour,
@@ -118,16 +125,47 @@ export function loadCatalog(value: unknown): CatalogEntry[] {
 }
 
 export function catalogItem(entry: CatalogEntry): ItemValues {
+  const groups = catalogOptionGroups(entry);
+  const optionSelections = defaultSelections(groups);
   return {
     catalogId: entry.id,
     description: entry.description,
     colour: entry.colour ?? "",
     quantity: entry.quantity,
     unit: entry.unit,
-    unitPrice: catalogUnitPrice(entry, entry.colour ?? ""),
+    optionSelections,
+    unitPrice: configuredPrice(entry.unitPrice, groups, optionSelections),
     discountType: "none",
     discountValue: "0",
   };
+}
+
+export function catalogOptionGroups(entry: CatalogEntry): OptionGroup[] {
+  if (entry.optionGroups !== undefined) return entry.optionGroups;
+  const colours = entry.colourOptions ?? [];
+  if (!colours.length && !entry.colour) return [];
+  const values =
+    entry.colour && !colours.includes(entry.colour)
+      ? [...colours, entry.colour]
+      : colours;
+  return [
+    {
+      id: "legacy-colour",
+      name: "Colour",
+      required: false,
+      pricing: "base",
+      defaultChoiceId: entry.colour
+        ? `legacy-${values.indexOf(entry.colour)}`
+        : "",
+      choices: values.map((name, index) => ({
+        id: `legacy-${index}`,
+        name,
+        price:
+          entry.colourPrices?.find((price) => price.colour === name)
+            ?.unitPrice ?? "",
+      })),
+    },
+  ];
 }
 
 export function catalogUnitPrice(entry: CatalogEntry, colour: string): string {

@@ -9,6 +9,7 @@ export function Sheet({
   description,
   children,
   wide = false,
+  layout = "form",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -16,12 +17,15 @@ export function Sheet({
   description?: string;
   children: ReactNode;
   wide?: boolean;
+  layout?: "form" | "preview";
 }) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="sheet-overlay" />
-        <Dialog.Content className={`sheet-content ${wide ? "sheet-wide" : ""}`}>
+        <Dialog.Content
+          className={`sheet-content ${wide ? "sheet-wide" : ""} ${layout === "preview" ? "sheet-preview" : ""}`}
+        >
           <div className="sheet-handle" />
           <div className="sheet-heading">
             <div>

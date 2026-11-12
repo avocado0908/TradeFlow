@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { Decimal } from "decimal.js";
 import type { Discount, DocumentData } from "@/pdf/types";
+import { optionSelectionsSchema } from "./item-options";
 const decimal = (label: string, positive = false) =>
   z
     .string()
@@ -23,6 +24,7 @@ const dollars = z
 export const itemFormSchema = z
   .object({
     catalogId: z.string().optional(),
+    optionSelections: optionSelectionsSchema.optional(),
     description: z
       .string()
       .trim()
@@ -149,6 +151,7 @@ export function itemFromForm(item: ItemValues) {
   return {
     description: item.description,
     catalogId: item.catalogId,
+    optionSelections: item.optionSelections?.map((option) => ({ ...option })),
     colour: item.colour?.trim() || undefined,
     quantity: item.quantity,
     unit: item.unit,
@@ -226,6 +229,7 @@ export const pdfRequestSchema = z.object({
         z.object({
           description: z.string().min(1).max(1200),
           catalogId: z.string().optional(),
+          optionSelections: optionSelectionsSchema.optional(),
           colour: z.string().trim().max(80).optional(),
           quantity: decimal("quantity", true),
           unit: z.string().max(12).optional(),

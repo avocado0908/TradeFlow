@@ -95,6 +95,20 @@ test("Supabase migration and transactional security rules run against PostgreSQL
         items: [
           {
             description: "Glass",
+            optionSelections: [
+              {
+                groupId: "frame",
+                choiceId: "black",
+                name: "Frame colour",
+                value: "Black",
+              },
+              {
+                groupId: "glass",
+                choiceId: "clear",
+                name: "Glass",
+                value: "Clear",
+              },
+            ],
             quantity: "2",
             unitPriceCents: 120000,
             discount: { type: "percentage", value: 10 },
@@ -115,6 +129,10 @@ test("Supabase migration and transactional security rules run against PostgreSQL
         );
         const stored = current.workspace.documents[0];
         assert.equal(stored.data.number, "INV-0001");
+        assert.deepEqual(
+          stored.data.items[0].optionSelections,
+          doc.data.items[0].optionSelections,
+        );
         assert.equal(stored.data.savedTotals!.totalCents, 235980);
         assert.equal(stored.data.savedTotals!.gstCents, 30780);
         assert.equal(current.workspace.customers[0].name, customer.name);
