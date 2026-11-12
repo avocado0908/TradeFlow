@@ -9,7 +9,7 @@ import {
 } from "@/lib/validation";
 import { calculate, currency } from "@/pdf/calculate";
 import { today } from "@/lib/model";
-import { catalogItem } from "@/lib/catalog";
+import { catalogItem, catalogUnitPrice } from "@/lib/catalog";
 import { itemDescription } from "@/lib/item-description";
 import { useWorkspace } from "./workspace-provider";
 import Link from "next/link";
@@ -50,6 +50,19 @@ export function ItemEditor({
         (entry) => entry.description === values.description,
       );
   const colours = selectedService?.colourOptions ?? [];
+  const colourField = register("colour", {
+    onChange: (event) => {
+      if (selectedService)
+        setValue(
+          "unitPrice",
+          catalogUnitPrice(selectedService, event.target.value),
+          {
+            shouldDirty: true,
+            shouldValidate: true,
+          },
+        );
+    },
+  });
   let total = 0;
   try {
     const parsed = itemFormSchema.safeParse(values);
@@ -117,7 +130,7 @@ export function ItemEditor({
         <label className="field field-full">
           Colour <span className="optional-label">Optional</span>
           {colours.length ? (
-            <select {...register("colour")} aria-invalid={!!errors.colour}>
+            <select {...colourField} aria-invalid={!!errors.colour}>
               <option value="">No colour selected</option>
               {values.colour && !colours.includes(values.colour) ? (
                 <option value={values.colour}>
@@ -132,7 +145,7 @@ export function ItemEditor({
             </select>
           ) : (
             <input
-              {...register("colour")}
+              {...colourField}
               placeholder="e.g. Gunmetal"
               aria-invalid={!!errors.colour}
             />

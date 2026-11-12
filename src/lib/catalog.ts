@@ -24,14 +24,30 @@ const colourOptionsSchema = z
       options.length,
     "Remove duplicate colours.",
   );
+const optionalPrice = z.union([itemFormSchema.shape.unitPrice, z.literal("")]);
+const colourPricesSchema = z
+  .array(
+    z.object({
+      colour: z.string().trim().min(1).max(80),
+      unitPrice: optionalPrice,
+    }),
+  )
+  .max(50)
+  .refine(
+    (prices) =>
+      new Set(prices.map((price) => price.colour.toLowerCase())).size ===
+      prices.length,
+    "Remove duplicate colour prices.",
+  );
 export const catalogFormSchema = z.object({
   type: z.enum(["service", "item"]),
   description: itemFormSchema.shape.description,
   colour: itemFormSchema.shape.colour,
   colourOptions: colourOptionsSchema.optional(),
+  colourPrices: colourPricesSchema.optional(),
   quantity: itemFormSchema.shape.quantity,
   unit: z.enum(["", "m", "m²", "each", "job", "hr"]),
-  unitPrice: z.union([itemFormSchema.shape.unitPrice, z.literal("")]),
+  unitPrice: optionalPrice,
 });
 export const catalogSettingsSchema = catalogFormSchema
   .omit({ colourOptions: true })
@@ -108,8 +124,15 @@ export function catalogItem(entry: CatalogEntry): ItemValues {
     colour: entry.colour ?? "",
     quantity: entry.quantity,
     unit: entry.unit,
-    unitPrice: entry.unitPrice,
+    unitPrice: catalogUnitPrice(entry, entry.colour ?? ""),
     discountType: "none",
     discountValue: "0",
   };
+}
+
+export function catalogUnitPrice(entry: CatalogEntry, colour: string): string {
+  const price = colour
+    ? entry.colourPrices?.find((price) => price.colour === colour)?.unitPrice
+    : undefined;
+  return price !== undefined && price !== "" ? price : entry.unitPrice;
 }

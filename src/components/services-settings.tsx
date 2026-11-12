@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   MonitorSmartphone,
@@ -283,6 +283,8 @@ function CatalogForm({
   const {
     register,
     control,
+    getValues,
+    setValue,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<CatalogSettingsValues>({
@@ -290,6 +292,7 @@ function CatalogForm({
     defaultValues: {
       ...entry,
       colourOptionsText: (entry?.colourOptions ?? []).join("\n"),
+      colourPrices: entry?.colourPrices ?? [],
       ...(!entry
         ? {
             type: "service",
@@ -308,12 +311,26 @@ function CatalogForm({
   return (
     <form
       className="form-stack"
-      onSubmit={handleSubmit(({ colourOptionsText, ...values }) =>
-        onSave({
-          ...values,
-          colourOptions: parseColourOptions(colourOptionsText),
-        }),
-      )}
+      onSubmit={(event) => {
+        const activeColours = parseColourOptions(
+          getValues("colourOptionsText"),
+        );
+        setValue(
+          "colourPrices",
+          (getValues("colourPrices") ?? []).filter((price) =>
+            activeColours.includes(price.colour),
+          ),
+        );
+        return handleSubmit(({ colourOptionsText, ...values }) =>
+          onSave({
+            ...values,
+            colourOptions: parseColourOptions(colourOptionsText),
+            colourPrices: values.colourPrices?.filter((price) =>
+              parseColourOptions(colourOptionsText).includes(price.colour),
+            ),
+          }),
+        )(event);
+      }}
       noValidate
     >
       <label className="field">
@@ -356,6 +373,70 @@ function CatalogForm({
             </small>
           ) : null}
         </label>
+        {colours.length ? (
+          <div className="field-full form-stack">
+            <div>
+              <h3>Prices by colour</h3>
+              <p className="input-hint">
+                Set a unit price for each colour. Leave blank to use the default
+                unit price below.
+              </p>
+            </div>
+            <Controller
+              name="colourPrices"
+              control={control}
+              render={({ field }) => (
+                <div className="form-grid">
+                  {Array.from(new Set(colours)).map((colour) => {
+                    const index = (field.value ?? []).findIndex(
+                      (price) => price.colour === colour,
+                    );
+                    const error =
+                      index >= 0
+                        ? errors.colourPrices?.[index]?.unitPrice
+                        : undefined;
+                    return (
+                      <label className="field" key={colour}>
+                        {colour} unit price (NZD)
+                        <div className="money-input">
+                          <span>$</span>
+                          <input
+                            inputMode="decimal"
+                            placeholder="Use default price"
+                            value={
+                              index >= 0
+                                ? (field.value?.[index].unitPrice ?? "")
+                                : ""
+                            }
+                            aria-invalid={!!error}
+                            onBlur={field.onBlur}
+                            onChange={(event) => {
+                              const prices = [...(field.value ?? [])];
+                              if (index >= 0)
+                                prices[index] = {
+                                  colour,
+                                  unitPrice: event.target.value,
+                                };
+                              else
+                                prices.push({
+                                  colour,
+                                  unitPrice: event.target.value,
+                                });
+                              field.onChange(prices);
+                            }}
+                          />
+                        </div>
+                        {error ? (
+                          <small className="field-error">{error.message}</small>
+                        ) : null}
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+            />
+          </div>
+        ) : null}
         <label className="field field-full">
           Default colour <span className="optional-label">Optional</span>
           <select {...register("colour")} aria-invalid={!!errors.colour}>
@@ -412,7 +493,8 @@ function CatalogForm({
             />
           </div>
           <small className="input-hint">
-            Leave blank to enter a price for each project.
+            Used when the selected colour has no price of its own. Leave blank
+            to enter a price for each project.
           </small>
           {errors.unitPrice ? (
             <small className="field-error">{errors.unitPrice.message}</small>

@@ -187,3 +187,67 @@ test("settings accepts service-specific colour lists and validates defaults and 
     true,
   );
 });
+
+test("each colour uses its own price, including zero, with a fallback to the service price", async () => {
+  const { catalogUnitPrice } = await import("../src/lib/catalog");
+  const entry = {
+    ...defaultCatalog()[0],
+    unitPrice: "1000.00",
+    colour: "Gunmetal",
+    colourPrices: [
+      { colour: "Silver", unitPrice: "950.50" },
+      { colour: "Gunmetal", unitPrice: "1250.99" },
+      { colour: "Black", unitPrice: "0" },
+      { colour: "Gold", unitPrice: "" },
+    ],
+  };
+  assert.equal(catalogUnitPrice(entry, "Silver"), "950.50");
+  assert.equal(catalogUnitPrice(entry, "Gunmetal"), "1250.99");
+  assert.equal(catalogUnitPrice(entry, "Black"), "0");
+  assert.equal(catalogUnitPrice(entry, "Gold"), "1000.00");
+  assert.equal(catalogUnitPrice(entry, "Bronze"), "1000.00");
+  assert.equal(catalogUnitPrice(entry, ""), "1000.00");
+  assert.equal(catalogItem(entry).unitPrice, "1250.99");
+  assert.equal(itemFromForm(catalogItem(entry)).unitPriceCents, 125099);
+  const savedLine = itemFromForm(catalogItem(entry));
+  entry.colourPrices[1].unitPrice = "1500.00";
+  assert.equal(savedLine.unitPriceCents, 125099);
+  assert.equal(
+    catalogUnitPrice({ ...entry, unitPrice: "", colourPrices: [] }, "Silver"),
+    "",
+  );
+});
+
+test("colour prices persist with their service and reject invalid monetary values", () => {
+  const entry = {
+    ...defaultCatalog()[0],
+    colourPrices: [{ colour: "Silver", unitPrice: "950.50" }],
+  };
+  assert.deepEqual(
+    loadCatalog(JSON.parse(JSON.stringify([entry])))[0].colourPrices,
+    entry.colourPrices,
+  );
+  for (const unitPrice of ["-1", "1.001", "abc", "100000001"]) {
+    assert.equal(
+      catalogFormSchema.safeParse({
+        ...entry,
+        colourPrices: [{ colour: "Silver", unitPrice }],
+      }).success,
+      false,
+    );
+  }
+  assert.equal(
+    catalogFormSchema.safeParse({
+      ...entry,
+      colourPrices: [
+        { colour: "Silver", unitPrice: "1" },
+        { colour: "silver", unitPrice: "2" },
+      ],
+    }).success,
+    false,
+  );
+  assert.equal(
+    catalogFormSchema.safeParse({ ...entry, colourPrices: undefined }).success,
+    true,
+  );
+});
