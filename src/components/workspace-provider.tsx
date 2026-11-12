@@ -9,85 +9,260 @@ import {
   type ReactNode,
 } from "react";
 import { Check, CircleAlert, X } from "lucide-react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createWorkspace } from "@/lib/demo";
 import type { Workspace, BusinessDocument, Customer, Kind } from "@/lib/model";
 import { calculate } from "@/pdf/calculate";
 import { loadCatalog } from "@/lib/catalog";
+import { getSupabaseClient } from "@/lib/supabase/client";
+import {
+  loadCloudWorkspace,
+  saveCloudWorkspace,
+  CloudConflictError,
+  type CloudSnapshot,
+} from "@/lib/supabase/repository";
+import { CloudSignIn } from "./cloud-sign-in";
 const STORAGE_KEY = "jpglass-manager-workspace-v1";
+const configured = Boolean(
+  process.env.NEXT_PUBLIC_SUPABASE_URL ||
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+);
 interface Context {
   workspace: Workspace;
   ready: boolean;
-  update: (fn: (s: Workspace) => Workspace) => boolean;
+  storage: "local" | "supabase";
+  saving: boolean;
+  syncError: string;
+  canManageSettings: boolean;
+  staffEmail: string;
+  update: (fn: (s: Workspace) => Workspace) => Promise<boolean>;
   notify: (message: string, error?: boolean) => void;
-  saveDocument: (doc: BusinessDocument) => BusinessDocument | null;
-  saveCustomer: (c: Customer) => boolean;
+  saveDocument: (doc: BusinessDocument) => Promise<BusinessDocument | null>;
+  saveCustomer: (c: Customer) => Promise<boolean>;
   createNumber: (kind: Kind) => string;
-  reset: (empty: boolean) => void;
+  reset: (empty: boolean) => Promise<boolean>;
+  refresh: () => Promise<void>;
+  signOut: () => Promise<void>;
+  importDeviceWorkspace: () => Promise<boolean>;
 }
 const WorkspaceContext = createContext<Context | null>(null);
+function readLocalWorkspace() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) return null;
+  const parsed = JSON.parse(raw) as Workspace;
+  if (
+    parsed.version !== 1 ||
+    !Array.isArray(parsed.documents) ||
+    !Array.isArray(parsed.customers) ||
+    !parsed.business ||
+    !parsed.counters
+  )
+    throw new Error("Unrecognised saved workspace");
+  parsed.documents.forEach((d) => calculate(d.data));
+  parsed.catalog = loadCatalog(parsed.catalog);
+  return parsed;
+}
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [workspace, setWorkspace] = useState<Workspace>(() =>
-    createWorkspace(),
+    createWorkspace(configured),
   );
   const stateRef = useRef(workspace);
   const [ready, setReady] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const [staffEmail, setStaffEmail] = useState("");
+  const userRef = useRef("");
+  const [role, setRole] = useState<"admin" | "staff">("staff");
+  const [syncError, setSyncError] = useState("");
+  const [authLoading, setAuthLoading] = useState(configured);
+  const [client, setClient] = useState<SupabaseClient | null>(null);
+  const clientRef = useRef<SupabaseClient | null>(null);
+  const revisionRef = useRef(0);
+  const loadId = useRef(0);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
   const [toast, setToast] = useState<{
     message: string;
     error: boolean;
   } | null>(null);
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Workspace;
-        if (
-          parsed.version !== 1 ||
-          !Array.isArray(parsed.documents) ||
-          !Array.isArray(parsed.customers) ||
-          !parsed.business ||
-          !parsed.counters
-        )
-          throw new Error("Unrecognised saved workspace");
-        parsed.documents.forEach((d) => calculate(d.data));
-        parsed.catalog = loadCatalog(parsed.catalog);
-        stateRef.current = parsed;
-        setWorkspace(parsed);
-      }
-    } catch {
-      setToast({
-        message:
-          "Saved workspace could not be loaded. Your existing stored data has not been changed.",
-        error: true,
-      });
-    }
-    setReady(true);
-  }, []);
-  useEffect(() => {
-    if (!toast) return;
-    const id = setTimeout(() => setToast(null), 5000);
-    return () => clearTimeout(id);
-  }, [toast]);
   const notify = useCallback(
     (message: string, error = false) => setToast({ message, error }),
     [],
   );
-  const update = useCallback(
-    (fn: (s: Workspace) => Workspace) => {
+  const apply = useCallback((snapshot: CloudSnapshot) => {
+    stateRef.current = snapshot.workspace;
+    revisionRef.current = snapshot.revision;
+    setWorkspace(snapshot.workspace);
+    setRole(snapshot.role);
+    setReady(true);
+    setSyncError("");
+  }, []);
+  const refresh = useCallback(async () => {
+    const supabase = clientRef.current;
+    const user = userRef.current;
+    if (!supabase || !user || savingRef.current) return;
+    const sequence = ++loadId.current;
+    try {
+      const snapshot = await loadCloudWorkspace(supabase);
+      if (
+        sequence === loadId.current &&
+        user === userRef.current &&
+        !savingRef.current
+      )
+        apply(snapshot);
+    } catch (e) {
+      if (user === userRef.current)
+        setSyncError(
+          e instanceof Error ? e.message : "Unable to load cloud records.",
+        );
+    } finally {
+      if (user === userRef.current) setAuthLoading(false);
+    }
+  }, [apply]);
+  useEffect(() => {
+    if (!configured) {
       try {
-        const next = fn(stateRef.current);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-        stateRef.current = next;
-        setWorkspace(next);
-        return true;
-      } catch (e) {
+        const local = readLocalWorkspace();
+        if (local) {
+          stateRef.current = local;
+          setWorkspace(local);
+        }
+      } catch {
         notify(
-          e instanceof Error ? e.message : "Unable to save on this device.",
+          "Saved workspace could not be loaded. Your stored data has not been changed.",
           true,
         );
-        return false;
       }
+      setReady(true);
+      return;
+    }
+    let disposed = false;
+    let unsubscribe: (() => void) | undefined;
+    try {
+      const supabase = getSupabaseClient();
+      if (!supabase) throw new Error("Supabase configuration is missing.");
+      clientRef.current = supabase;
+      setClient(supabase);
+      const receive = (
+        session: { user: { id: string; email?: string } } | null,
+      ) => {
+        if (disposed) return;
+        const next = session?.user.id || "";
+        if (next !== userRef.current) {
+          loadId.current++;
+          userRef.current = next;
+          setReady(false);
+          setSyncError("");
+          stateRef.current = createWorkspace(true);
+          setWorkspace(stateRef.current);
+        }
+        setStaffEmail(session?.user.email || "");
+        if (next) {
+          setAuthLoading(true);
+          queueMicrotask(() => {
+            if (!disposed) void refresh();
+          });
+        } else {
+          setAuthLoading(false);
+          setReady(false);
+        }
+      };
+      const { data } = supabase.auth.onAuthStateChange((event, session) => {
+        if (event === "SIGNED_OUT" || event === "SIGNED_IN") receive(session);
+      });
+      unsubscribe = () => data.subscription.unsubscribe();
+      void supabase.auth.getSession().then(({ data, error }) => {
+        if (disposed) return;
+        if (error) {
+          setSyncError(error.message);
+          setAuthLoading(false);
+        } else receive(data.session);
+      });
+    } catch (e) {
+      setSyncError(
+        e instanceof Error ? e.message : "Unable to configure Supabase.",
+      );
+      setAuthLoading(false);
+    }
+    return () => {
+      disposed = true;
+      unsubscribe?.();
+      loadId.current++;
+    };
+  }, [notify, refresh]);
+  useEffect(() => {
+    if (!configured) return;
+    const onFocus = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
+    };
+  }, [refresh]);
+  useEffect(() => {
+    if (!toast) return;
+    const id = setTimeout(() => setToast(null), 6000);
+    return () => clearTimeout(id);
+  }, [toast]);
+  const update = useCallback(
+    (fn: (s: Workspace) => Workspace): Promise<boolean> => {
+      const userAtRequest = userRef.current;
+      const work = queue.current.then(async () => {
+        savingRef.current = true;
+        setSaving(true);
+        loadId.current++;
+        try {
+          const next = fn(stateRef.current);
+          if (configured) {
+            const supabase = clientRef.current;
+            if (
+              !supabase ||
+              !userAtRequest ||
+              userAtRequest !== userRef.current
+            )
+              throw new Error("Sign in before saving cloud records.");
+            const saved = await saveCloudWorkspace(
+              supabase,
+              next,
+              revisionRef.current,
+              crypto.randomUUID(),
+            );
+            if (userAtRequest !== userRef.current)
+              throw new Error(
+                "Your session changed. Sign in to review the save.",
+              );
+            apply(saved);
+          } else {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+            stateRef.current = next;
+            setWorkspace(next);
+          }
+          return true;
+        } catch (e) {
+          const message =
+            e instanceof Error ? e.message : "Unable to save your changes.";
+          if (configured) setSyncError(message);
+          notify(message, true);
+          if (e instanceof CloudConflictError) {
+            savingRef.current = false;
+            await refresh();
+            notify(
+              "Another device updated this workspace. The latest records are loaded; review your changes and save again.",
+              true,
+            );
+          }
+          return false;
+        } finally {
+          savingRef.current = false;
+          setSaving(false);
+        }
+      });
+      queue.current = work.catch(() => undefined);
+      return work;
     },
-    [notify],
+    [apply, notify, refresh],
   );
   const createNumber = useCallback(
     (kind: Kind) =>
@@ -95,9 +270,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     [],
   );
   const saveDocument = useCallback(
-    (doc: BusinessDocument) => {
-      let saved = doc;
-      const ok = update((s) => {
+    async (doc: BusinessDocument) => {
+      const ok = await update((s) => {
         const existing = s.documents.find((d) => d.id === doc.id);
         if (existing && existing.status !== "draft")
           throw new Error(
@@ -106,7 +280,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         const number =
           existing?.data.number ??
           `${doc.kind === "invoice" ? "INV" : "QUO"}-${String(s.counters[doc.kind]).padStart(4, "0")}`;
-        saved = {
+        const saved = {
           ...doc,
           data: {
             ...doc.data,
@@ -122,7 +296,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
             : { ...s.counters, [doc.kind]: s.counters[doc.kind] + 1 },
         };
       });
-      return ok ? saved : null;
+      return ok
+        ? stateRef.current.documents.find((d) => d.id === doc.id) || null
+        : null;
     },
     [update],
   );
@@ -138,32 +314,119 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     [update],
   );
   const reset = useCallback(
-    (empty: boolean) => {
-      if (update(() => createWorkspace(empty)))
+    async (empty: boolean) => {
+      if (configured) {
+        notify(
+          "Cloud records cannot be cleared or replaced by resetting this device.",
+          true,
+        );
+        return false;
+      }
+      const ok = await update(() => createWorkspace(empty));
+      if (ok)
         notify(empty ? "Empty workspace ready." : "Demo workspace restored.");
+      return ok;
     },
     [notify, update],
   );
+  const signOut = useCallback(async () => {
+    const supabase = clientRef.current;
+    if (!supabase || savingRef.current) return;
+    const { error } = await supabase.auth.signOut({ scope: "local" });
+    if (error) notify(error.message, true);
+  }, [notify]);
+  const importDeviceWorkspace = useCallback(async () => {
+    if (!configured || role !== "admin" || !clientRef.current) {
+      notify("An administrator must sign in to import device records.", true);
+      return false;
+    }
+    const work = queue.current.then(async () => {
+      savingRef.current = true;
+      setSaving(true);
+      const user = userRef.current;
+      try {
+        const local = readLocalWorkspace();
+        if (!local)
+          throw new Error(
+            "No device workspace was found on this website address.",
+          );
+        const saved = await saveCloudWorkspace(
+          clientRef.current!,
+          { ...local, demo: false },
+          revisionRef.current,
+          crypto.randomUUID(),
+          true,
+        );
+        if (user !== userRef.current)
+          throw new Error(
+            "Your session changed. Sign in to review the import.",
+          );
+        apply(saved);
+        notify(
+          "Device records imported to Supabase. The original device copy is preserved.",
+        );
+        return true;
+      } catch (e) {
+        notify(
+          e instanceof Error ? e.message : "Unable to import device records.",
+          true,
+        );
+        return false;
+      } finally {
+        savingRef.current = false;
+        setSaving(false);
+      }
+    });
+    queue.current = work.catch(() => undefined);
+    return work;
+  }, [apply, notify, role]);
+  const gated = configured && (!ready || !staffEmail);
   return (
     <WorkspaceContext.Provider
       value={{
         workspace,
         ready,
+        storage: configured ? "supabase" : "local",
+        saving,
+        syncError,
+        canManageSettings: !configured || role === "admin",
+        staffEmail,
         update,
         notify,
         saveDocument,
         saveCustomer,
         createNumber,
         reset,
+        refresh,
+        signOut,
+        importDeviceWorkspace,
       }}
     >
-      {children}
+      {gated ? (
+        <CloudSignIn
+          client={client}
+          email={staffEmail}
+          loading={authLoading}
+          error={syncError}
+          onRetry={() => {
+            setAuthLoading(true);
+            void refresh();
+          }}
+          onSignOut={() => {
+            void signOut();
+          }}
+        />
+      ) : (
+        children
+      )}
       {toast ? (
         <div
           role={toast.error ? "alert" : "status"}
           className={`toast ${toast.error ? "toast-error" : ""}`}
         >
-          {toast.error ? <CircleAlert size={19} /> : <Check size={19} />}
+          <span>
+            {toast.error ? <CircleAlert size={19} /> : <Check size={19} />}
+          </span>
           <span>{toast.message}</span>
           <button
             className="icon-button"

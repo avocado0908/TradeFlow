@@ -26,7 +26,7 @@ npm ci
 npm run dev
 ```
 
-Open **http://127.0.0.1:3000**. No environment variables or external accounts are required.
+Open **http://127.0.0.1:3000**. With no Supabase configuration, the device-local workspace runs without external accounts. To enable shared cloud records and staff sign-in, follow [Supabase setup](docs/SUPABASE_SETUP.md).
 
 To build the exact GitHub project-path export locally:
 
@@ -50,15 +50,21 @@ NEXT_PUBLIC_BASE_PATH=/jpglass-management-system npm run build
 
 Dynamic records use static routes such as `/invoices/view/?id=...`, `/invoices/edit/?id=...` and `/customers/view/?id=...`. These links can be refreshed directly on GitHub Pages; document IDs are read in the browser.
 
+## Shared PostgreSQL storage (optional)
+
+Customers, quotations, invoices and payments can now be saved in **Supabase PostgreSQL**, with authenticated admin/staff access. Apply the included migration, enrol your staff and add the two public GitHub Actions repository variables described in **[Create and connect Supabase](docs/SUPABASE_SETUP.md)**. No live project is created or linked by adding this source code alone.
+
+The database independently calculates totals, assigns numbers transactionally, protects issued snapshots, prevents overpayments/history edits, rejects stale saves, and deduplicates retries. Admins control bank/business settings and the catalogue. Cloud saves update the UI only after database confirmation. Existing device records remain untouched until an admin explicitly imports them into an empty cloud workspace.
+
 ## Data and service limits
 
 The initial workspace contains explicitly fictional demo customers and documents. **Settings → Start with an empty workspace** replaces those records after confirmation. Export a backup before replacing a workspace.
 
-Saved customers, documents, payments and business settings live in this browser's `localStorage`. In-progress forms use `sessionStorage`. Browser origins and devices have separate workspaces; clearing storage removes local records. GitHub hosts the website code and assets, not your customer database. PDF document content is processed on the device, and the original logo is loaded from the same site.
+Saved customers, documents, payments and business settings live in this browser's `localStorage`. In-progress forms use `sessionStorage`. Browser origins and devices have separate workspaces; clearing storage removes local records. GitHub hosts the website code and assets. When Supabase is configured, saved records live in that shared database; otherwise they stay in browser storage. PDF document content is processed on the device, and the original logo is loaded from the same site.
 
-This is a browser-local application, not a shared production backend. Staff authentication, shared database storage, globally unique server numbering, audit logging and external email delivery are not connected. The Send Email sheet explains this and offers a PDF download. It never reports an email as sent.
+Without Supabase configuration, the app remains device-local. With Supabase configured and the migration applied, staff sign-in, shared records, transactional numbering and save/import audit entries are enabled. External email delivery for quotations/invoices remains unconnected. The Send Email sheet explains this and offers a PDF download. It never reports an email as sent.
 
-GitHub Pages has no application server. Shared data, staff accounts and email delivery would require a separate backend service. They cannot be enabled by adding secrets to the frontend; never put database credentials or email API keys into browser code.
+GitHub Pages has no application server. Supabase provides the authenticated database/RPC backend for shared saving and staff access; quotation/invoice email delivery still needs a separate service. They cannot be enabled by adding secrets to the frontend; never put database credentials or email API keys into browser code.
 
 ## PDF reference and business facts
 
@@ -89,6 +95,8 @@ npm run build
 npm run pdf:samples
 ```
 
-18 automated tests cover financial calculations, validation, document states, static record links, font measurement parity, and both browser/Node PDF entry points. Samples are written to ignored `output/pdf/`. The GitHub Pages export was tested with a plain static server under the repository subpath. Viewport tests do not replace physical iOS and Android device testing.
+Automated tests cover financial calculations, validation, document states, catalogue/colour persistence, static record links, font measurement parity, PDF entry points and real PostgreSQL migration/security rules (using PGlite). Samples are written to ignored `output/pdf/`. The GitHub Pages export was tested with a plain static server under the repository subpath. Viewport tests do not replace physical iOS and Android device testing.
 
 `public/pdf.worker.min.mjs` matches the locked `pdfjs-dist` dependency and must be copied from that package again when upgrading it. `scripts/generate-font-metrics.mjs` regenerates the portable standard-font metrics from PDFKit. PDFKit is pinned to the React PDF dependency's version so its standard-font registry is shared in browser bundles.
+
+The supplied live project responds to public authentication requests, and its JP Glass load function rejects anonymous callers as expected. Staff sign-in and live save/read operations still require verification with an enrolled account. Local PostgreSQL tests validate migration, permissions and transaction rules independently.

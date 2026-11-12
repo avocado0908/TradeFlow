@@ -19,6 +19,8 @@ import {
   Sparkles,
   ShieldCheck,
   MonitorSmartphone,
+  Cloud,
+  RefreshCw,
 } from "lucide-react";
 import { Sheet } from "@/components/ui/sheet";
 import { useWorkspace } from "./workspace-provider";
@@ -52,7 +54,8 @@ const nav = [
 ];
 export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();
-  const { workspace, ready } = useWorkspace();
+  const { workspace, ready, storage, saving, syncError, refresh } =
+    useWorkspace();
   const [create, setCreate] = useState(false);
   const [more, setMore] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -129,17 +132,25 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
         <div className="sidebar-bottom">
           <div className="device-note">
-            <MonitorSmartphone size={19} />
+            {storage === "supabase" ? (
+              <Cloud size={19} />
+            ) : (
+              <MonitorSmartphone size={19} />
+            )}
             <div>
               <strong>
-                {workspace.demo
-                  ? "A space to explore"
-                  : "Your device workspace"}
+                {storage === "supabase"
+                  ? "Your shared workspace"
+                  : workspace.demo
+                    ? "A space to explore"
+                    : "Your device workspace"}
               </strong>
               <p>
-                {workspace.demo
-                  ? "Try the workflow with demo data."
-                  : "Drafts are saved in this browser."}
+                {storage === "supabase"
+                  ? "Records are saved in Supabase."
+                  : workspace.demo
+                    ? "Try the workflow with demo data."
+                    : "Drafts are saved in this browser."}
               </p>
               <Link href="/settings">
                 Workspace settings <ArrowUpRight size={13} />
@@ -152,7 +163,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>
             <span>
               <strong>{workspace.business.contactName || "JP Glass"}</strong>
-              <small>Local workspace</small>
+              <small>
+                {storage === "supabase" ? "Staff workspace" : "Local workspace"}
+              </small>
             </span>
             <Settings2 size={17} />
           </Link>
@@ -180,10 +193,28 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>
           </Link>
           <div className="topbar-right">
-            <span className="environment-badge">
-              <span />
-              {workspace.demo ? "Demo workspace" : "On this device"}
-            </span>
+            {storage === "supabase" ? (
+              <button
+                className={`environment-badge cloud-refresh ${syncError ? "cloud-sync-error" : ""}`}
+                onClick={() => {
+                  void refresh();
+                }}
+                disabled={saving}
+                aria-label={
+                  saving ? "Saving to Supabase" : "Refresh Supabase records"
+                }
+                title={syncError || "Refresh shared records"}
+              >
+                <Cloud size={13} />
+                {saving ? "Saving…" : syncError ? "Sync issue" : "Supabase"}
+                <RefreshCw size={11} />
+              </button>
+            ) : (
+              <span className="environment-badge">
+                <span />
+                {workspace.demo ? "Demo workspace" : "On this device"}
+              </span>
+            )}
             <Link
               href="/settings"
               className="avatar avatar-sm"
@@ -194,6 +225,18 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
         <main id="main-content" className="main-content">
+          {syncError && storage === "supabase" ? (
+            <p role="alert" className="cloud-error-banner">
+              Cloud connection needs attention. {syncError}{" "}
+              <button
+                onClick={() => {
+                  void refresh();
+                }}
+              >
+                Refresh records
+              </button>
+            </p>
+          ) : null}
           {ready ? (
             children
           ) : (
@@ -207,9 +250,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span>JP Glass Manager</span>
           <span>
             <ShieldCheck size={13} />{" "}
-            {workspace.demo
-              ? "Demo data · Saved on this device"
-              : "Saved on this device"}
+            {storage === "supabase"
+              ? "Saved in Supabase PostgreSQL"
+              : workspace.demo
+                ? "Demo data · Saved on this device"
+                : "Saved on this device"}
           </span>
         </footer>
       </div>

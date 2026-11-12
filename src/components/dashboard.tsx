@@ -29,7 +29,7 @@ import {
   formatDate,
 } from "@/lib/model";
 export function Dashboard() {
-  const { workspace } = useWorkspace();
+  const { workspace, storage, syncError } = useWorkspace();
   const [tab, setTab] = useState<"all" | "invoice" | "quotation">("all");
   const docs = workspace.documents;
   const invoices = docs.filter((d) => d.kind === "invoice");
@@ -242,7 +242,12 @@ export function Dashboard() {
             </div>
           )}
           <div className="panel-footnote">
-            <span className="small-dot" /> Up to date. Ready when you are.
+            <span className="small-dot" />{" "}
+            {syncError
+              ? "Connection needs attention."
+              : storage === "supabase"
+                ? "Shared records from Supabase."
+                : "Up to date. Ready when you are."}
           </div>
         </section>
         <aside className="dashboard-aside">
@@ -337,7 +342,9 @@ export function Dashboard() {
           <small>
             {workspace.demo
               ? "You’re viewing fictional demo records."
-              : "Your drafts stay on this device."}
+              : storage === "supabase"
+                ? "Your records are saved in Supabase."
+                : "Your drafts stay on this device."}
           </small>
         </span>
         <span className="bottom-note-location">AUCKLAND, NZ</span>

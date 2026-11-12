@@ -44,9 +44,9 @@ export function CustomerForm({
   return (
     <form
       className="form-stack"
-      onSubmit={handleSubmit((values) => {
+      onSubmit={handleSubmit(async (values) => {
         const c = { ...values, id: customer?.id || crypto.randomUUID() };
-        if (saveCustomer(c)) {
+        if (await saveCustomer(c)) {
           notify(customer ? "Customer updated." : "Customer added.");
           onSaved(c);
         }

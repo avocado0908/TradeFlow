@@ -27,7 +27,8 @@ import { Button } from "./ui/button";
 import { Sheet } from "./ui/sheet";
 
 export function ServicesSettings() {
-  const { workspace, update, notify } = useWorkspace();
+  const { workspace, update, notify, storage, saving, canManageSettings } =
+    useWorkspace();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "service" | "item">("all");
   const [editing, setEditing] = useState<CatalogEntry | "new" | null>(null);
@@ -40,13 +41,17 @@ export function ServicesSettings() {
         .includes(search.trim().toLowerCase()),
   );
 
-  function save(values: CatalogValues) {
+  async function save(values: CatalogValues) {
     const entry: CatalogEntry = {
       ...values,
       id: editing && editing !== "new" ? editing.id : crypto.randomUUID(),
     };
+    if (!canManageSettings) {
+      notify("Only administrators can change the catalogue.", true);
+      return;
+    }
     if (
-      update((state) => ({
+      await update((state) => ({
         ...state,
         catalog:
           editing === "new"
@@ -57,7 +62,7 @@ export function ServicesSettings() {
       }))
     ) {
       setEditing(null);
-      notify("Service or item saved on this device.");
+      notify("Service or item saved.");
     }
   }
 
@@ -73,7 +78,7 @@ export function ServicesSettings() {
         </div>
         <span className="settings-local-pill">
           <MonitorSmartphone size={14} />
-          Local workspace
+          {storage === "supabase" ? "Supabase workspace" : "Local workspace"}
         </span>
       </div>
       <SettingsNavigation active="services" />
@@ -89,7 +94,10 @@ export function ServicesSettings() {
               project.
             </p>
           </div>
-          <Button onClick={() => setEditing("new")}>
+          <Button
+            disabled={!canManageSettings || saving}
+            onClick={() => setEditing("new")}
+          >
             <Plus size={16} />
             Add service or item
           </Button>
@@ -156,6 +164,7 @@ export function ServicesSettings() {
                 <Button
                   variant="ghost"
                   size="icon"
+                  disabled={!canManageSettings || saving}
                   aria-label={`Edit ${itemDescription(entry)}`}
                   onClick={() => setEditing(entry)}
                 >
@@ -164,6 +173,7 @@ export function ServicesSettings() {
                 <Button
                   variant="ghost"
                   size="icon"
+                  disabled={!canManageSettings || saving}
                   aria-label={`Delete ${itemDescription(entry)}`}
                   onClick={() => setDeleting(entry)}
                 >
@@ -186,7 +196,10 @@ export function ServicesSettings() {
                 ? "Try another search or filter."
                 : "Add your first service or item to speed up your next document."}
             </p>
-            <Button onClick={() => setEditing("new")}>
+            <Button
+              disabled={!canManageSettings || saving}
+              onClick={() => setEditing("new")}
+            >
               <Plus size={16} />
               Add service or item
             </Button>
@@ -234,10 +247,11 @@ export function ServicesSettings() {
           </Button>
           <Button
             variant="destructive"
-            onClick={() => {
+            disabled={saving}
+            onClick={async () => {
               if (!deleting) return;
               if (
-                update((state) => ({
+                await update((state) => ({
                   ...state,
                   catalog: state.catalog.filter(
                     (entry) => entry.id !== deleting.id,
@@ -263,7 +277,7 @@ function CatalogForm({
   onCancel,
 }: {
   entry?: CatalogEntry;
-  onSave: (values: CatalogValues) => void;
+  onSave: (values: CatalogValues) => Promise<void>;
   onCancel: () => void;
 }) {
   const {

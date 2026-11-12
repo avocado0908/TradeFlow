@@ -86,7 +86,7 @@ function PaymentForm({
   return (
     <form
       className="form-stack"
-      onSubmit={handleSubmit((v) => {
+      onSubmit={handleSubmit(async (v) => {
         const cents = toCents(v.amount);
         if (cents > balance) {
           setError("amount", {
@@ -112,7 +112,7 @@ function PaymentForm({
           reference: v.reference,
         };
         if (
-          update((s) => {
+          await update((s) => {
             const current = s.documents.find((d) => d.id === doc.id);
             if (
               !current ||
@@ -269,7 +269,7 @@ function InfoIcon() {
   return <ShieldCheck size={18} />;
 }
 export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
-  const { workspace, update, saveDocument, notify } = useWorkspace();
+  const { workspace, update, saveDocument, notify, saving } = useWorkspace();
   const router = useRouter();
   const [preview, setPreview] = useState<BusinessDocument | null>(null);
   const [more, setMore] = useState(false);
@@ -307,7 +307,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
       setBusy(false);
     }
   };
-  const duplicate = () => {
+  const duplicate = async () => {
     const copy = {
       ...doc,
       id: crypto.randomUUID(),
@@ -325,14 +325,14 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
         amountPaidCents: 0,
       },
     };
-    const saved = saveDocument(copy);
+    const saved = await saveDocument(copy);
     if (saved) {
       notify("A new draft is ready.");
       setMore(false);
       router.push(recordHref(kind, saved.id, true));
     }
   };
-  const convert = () => {
+  const convert = async () => {
     if (doc.status !== "accepted") {
       notify("Accept the quotation before converting it.", true);
       return;
@@ -363,15 +363,15 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
         amountPaidCents: 0,
       },
     };
-    const saved = saveDocument(converted);
+    const saved = await saveDocument(converted);
     if (saved) {
       notify("Draft invoice created. Original quotation preserved.");
       router.push(recordHref("invoice", saved.id, true));
     }
   };
-  const changeStatus = (next: BusinessDocument["status"]) => {
+  const changeStatus = async (next: BusinessDocument["status"]) => {
     if (
-      update((s) => ({
+      await update((s) => ({
         ...s,
         documents: s.documents.map((d) =>
           d.id === doc.id ? { ...d, status: next } : d,
@@ -678,6 +678,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
                   <div className="action-divider" />
                   <Button
                     variant="secondary"
+                    disabled={saving}
                     onClick={() => changeStatus("accepted")}
                   >
                     <Check size={16} />
@@ -685,6 +686,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
                   </Button>
                   <Button
                     variant="ghost"
+                    disabled={saving}
                     onClick={() => changeStatus("rejected")}
                   >
                     Mark as rejected
@@ -694,7 +696,11 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
               {!invoice && doc.status === "accepted" ? (
                 <>
                   <div className="action-divider" />
-                  <Button variant="secondary" onClick={convert}>
+                  <Button
+                    variant="secondary"
+                    disabled={saving}
+                    onClick={convert}
+                  >
                     <ReceiptText size={16} />
                     Convert to invoice
                   </Button>
@@ -739,7 +745,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
               <ChevronRight size={16} />
             </Link>
           ) : null}
-          <button onClick={duplicate}>
+          <button disabled={saving} onClick={duplicate}>
             <Copy size={18} />
             Duplicate as a new draft
             <ChevronRight size={16} />
@@ -819,6 +825,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
             Go back
           </Button>
           <Button
+            disabled={saving}
             variant={confirm === "cancel" ? "destructive" : "default"}
             onClick={() =>
               changeStatus(confirm === "cancel" ? "cancelled" : "sent")

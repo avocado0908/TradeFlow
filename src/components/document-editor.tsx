@@ -292,10 +292,10 @@ function EditorForm({
     };
   };
   const submit = handleSubmit(
-    (v) => {
+    async (v) => {
       try {
         const doc = buildDoc(v);
-        const saved = saveDocument(doc);
+        const saved = await saveDocument(doc);
         if (saved) {
           sessionStorage.removeItem(draftKey);
           leaveRef.current = true;
@@ -863,7 +863,7 @@ function EditorForm({
             <span className="small-dot" />
             {autosaved
               ? "Unsaved changes kept on this device"
-              : "Drafts stay on this device"}
+              : "Unsaved edits stay on this device"}
           </p>
         </aside>
         <div className="editor-actionbar">

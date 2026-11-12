@@ -22,6 +22,7 @@ import { Sheet } from "./ui/sheet";
 import { pdfRequestSchema } from "@/lib/validation";
 import type { BusinessSettings } from "@/pdf/types";
 import { downloadBlob } from "./pdf-preview";
+import { CloudSettings } from "./cloud-settings";
 import { SettingsNavigation } from "./settings-navigation";
 const schema = pdfRequestSchema.shape.business.extend({
   companyName: z
@@ -36,7 +37,15 @@ const schema = pdfRequestSchema.shape.business.extend({
     .max(70),
 });
 export function Settings() {
-  const { workspace, update, notify, reset: resetWorkspace } = useWorkspace();
+  const {
+    workspace,
+    update,
+    notify,
+    reset: resetWorkspace,
+    storage,
+    saving,
+    canManageSettings,
+  } = useWorkspace();
   const [resetType, setResetType] = useState<"empty" | "demo" | null>(null);
   const {
     register,
@@ -48,10 +57,10 @@ export function Settings() {
     defaultValues: workspace.business,
   });
   const onSave = handleSubmit(
-    (values) => {
-      if (update((s) => ({ ...s, business: values }))) {
+    async (values) => {
+      if (await update((s) => ({ ...s, business: values }))) {
         reset(values);
-        notify("Business settings saved on this device.");
+        notify("Business settings saved.");
       }
     },
     () => notify("Check the highlighted business settings.", true),
@@ -68,184 +77,195 @@ export function Settings() {
         </div>
         <span className="settings-local-pill">
           <MonitorSmartphone size={14} />
-          Local workspace
+          {storage === "supabase" ? "Supabase workspace" : "Local workspace"}
         </span>
       </div>
       <SettingsNavigation active="business" />
+      <CloudSettings />
+      {!canManageSettings ? (
+        <p className="inline-notice">
+          Only administrators can change business information and bank details.
+        </p>
+      ) : null}
       <div className="settings-grid">
         <form className="settings-form" onSubmit={onSave} noValidate>
-          <section className="form-section">
-            <div className="form-section-heading">
-              <span>
-                <Building2 size={17} />
-              </span>
-              <div>
-                <h2>Business information</h2>
-                <p>Your name. Your branding. Your business.</p>
-              </div>
-            </div>
-            <div className="form-section-body">
-              <div className="settings-logo">
-                <Image
-                  src={assetPath("/jpglass-logo.png")}
-                  alt="Original JP Glass logo"
-                  width={72}
-                  height={66}
-                  style={{ height: "auto" }}
-                />
+          <fieldset
+            className="settings-fieldset"
+            disabled={!canManageSettings || saving}
+          >
+            <section className="form-section">
+              <div className="form-section-heading">
+                <span>
+                  <Building2 size={17} />
+                </span>
                 <div>
-                  <strong>Original JP Glass logo</strong>
-                  <p>Preserved from your reference invoice.</p>
+                  <h2>Business information</h2>
+                  <p>Your name. Your branding. Your business.</p>
                 </div>
               </div>
-              <div className="form-grid">
-                <label className="field field-full">
-                  Registered business name
-                  <input {...register("companyName")} />
-                  {errors.companyName ? (
-                    <small className="field-error">
-                      {errors.companyName.message}
-                    </small>
-                  ) : null}
-                </label>
-                <label className="field field-full">
-                  Document footer name
-                  <input {...register("footerName")} />
-                  {errors.footerName ? (
-                    <small className="field-error">
-                      {errors.footerName.message}
-                    </small>
-                  ) : null}
+              <div className="form-section-body">
+                <div className="settings-logo">
+                  <Image
+                    src={assetPath("/jpglass-logo.png")}
+                    alt="Original JP Glass logo"
+                    width={72}
+                    height={66}
+                    style={{ height: "auto" }}
+                  />
+                  <div>
+                    <strong>Original JP Glass logo</strong>
+                    <p>Preserved from your reference invoice.</p>
+                  </div>
+                </div>
+                <div className="form-grid">
+                  <label className="field field-full">
+                    Registered business name
+                    <input {...register("companyName")} />
+                    {errors.companyName ? (
+                      <small className="field-error">
+                        {errors.companyName.message}
+                      </small>
+                    ) : null}
+                  </label>
+                  <label className="field field-full">
+                    Document footer name
+                    <input {...register("footerName")} />
+                    {errors.footerName ? (
+                      <small className="field-error">
+                        {errors.footerName.message}
+                      </small>
+                    ) : null}
+                  </label>
+                  <label className="field">
+                    Contact name
+                    <input {...register("contactName")} placeholder="Name" />
+                  </label>
+                  <label className="field">
+                    Phone
+                    <input
+                      type="tel"
+                      {...register("phone")}
+                      placeholder="Business phone"
+                    />
+                  </label>
+                  <label className="field">
+                    Email
+                    <input
+                      type="email"
+                      inputMode="email"
+                      {...register("email")}
+                      placeholder="Business email"
+                    />
+                  </label>
+                  <label className="field">
+                    GST number
+                    <input
+                      {...register("gstNumber")}
+                      placeholder="GST registration number"
+                    />
+                  </label>
+                  <label className="field field-full">
+                    Business address
+                    <textarea
+                      rows={2}
+                      {...register("address")}
+                      placeholder="Add your business address"
+                    />
+                  </label>
+                </div>
+              </div>
+            </section>
+            <section className="form-section">
+              <div className="form-section-heading">
+                <span>
+                  <Landmark size={17} />
+                </span>
+                <div>
+                  <h2>Bank details</h2>
+                  <p>Make it easy for customers to pay.</p>
+                </div>
+              </div>
+              <div className="form-section-body form-grid">
+                <label className="field">
+                  Bank name
+                  <input {...register("bankName")} placeholder="Bank" />
                 </label>
                 <label className="field">
-                  Contact name
-                  <input {...register("contactName")} placeholder="Name" />
-                </label>
-                <label className="field">
-                  Phone
+                  Account name
                   <input
-                    type="tel"
-                    {...register("phone")}
-                    placeholder="Business phone"
+                    {...register("accountName")}
+                    placeholder="Account holder"
                   />
                 </label>
-                <label className="field">
-                  Email
-                  <input
-                    type="email"
-                    inputMode="email"
-                    {...register("email")}
-                    placeholder="Business email"
-                  />
-                </label>
-                <label className="field">
-                  GST number
-                  <input
-                    {...register("gstNumber")}
-                    placeholder="GST registration number"
-                  />
-                </label>
                 <label className="field field-full">
-                  Business address
+                  Account number
+                  <input
+                    inputMode="numeric"
+                    {...register("accountNumber")}
+                    placeholder="00-0000-0000000-00"
+                  />
+                </label>
+              </div>
+            </section>
+            <section className="form-section">
+              <div className="form-section-heading">
+                <span>
+                  <FileText size={17} />
+                </span>
+                <div>
+                  <h2>Document defaults</h2>
+                  <p>A familiar starting point for every project.</p>
+                </div>
+              </div>
+              <div className="form-section-body form-grid">
+                <label className="field field-full">
+                  Default invoice payment terms
                   <textarea
-                    rows={2}
-                    {...register("address")}
-                    placeholder="Add your business address"
+                    rows={4}
+                    {...register("invoiceTerms")}
+                    placeholder="Enter your agreed standard payment terms"
+                  />
+                  <small className="input-hint">
+                    Only terms you provide will appear on new documents.
+                  </small>
+                </label>
+                <label className="field field-full">
+                  Default quotation terms
+                  <textarea
+                    rows={4}
+                    {...register("quotationTerms")}
+                    placeholder="Enter your quotation terms and conditions"
                   />
                 </label>
+                <label className="field field-full">
+                  Footer message
+                  <input
+                    {...register("footerMessage")}
+                    placeholder="A short message for your customer"
+                  />
+                  {errors.footerMessage ? (
+                    <small className="field-error">
+                      {errors.footerMessage.message}
+                    </small>
+                  ) : null}
+                </label>
               </div>
+            </section>
+            <div className="settings-actions">
+              <Button
+                variant="secondary"
+                type="button"
+                disabled={!isDirty}
+                onClick={() => reset(workspace.business)}
+              >
+                Discard changes
+              </Button>
+              <Button type="submit" disabled={isSubmitting || !isDirty}>
+                <Save size={16} />
+                {isSubmitting ? "Saving…" : "Save settings"}
+              </Button>
             </div>
-          </section>
-          <section className="form-section">
-            <div className="form-section-heading">
-              <span>
-                <Landmark size={17} />
-              </span>
-              <div>
-                <h2>Bank details</h2>
-                <p>Make it easy for customers to pay.</p>
-              </div>
-            </div>
-            <div className="form-section-body form-grid">
-              <label className="field">
-                Bank name
-                <input {...register("bankName")} placeholder="Bank" />
-              </label>
-              <label className="field">
-                Account name
-                <input
-                  {...register("accountName")}
-                  placeholder="Account holder"
-                />
-              </label>
-              <label className="field field-full">
-                Account number
-                <input
-                  inputMode="numeric"
-                  {...register("accountNumber")}
-                  placeholder="00-0000-0000000-00"
-                />
-              </label>
-            </div>
-          </section>
-          <section className="form-section">
-            <div className="form-section-heading">
-              <span>
-                <FileText size={17} />
-              </span>
-              <div>
-                <h2>Document defaults</h2>
-                <p>A familiar starting point for every project.</p>
-              </div>
-            </div>
-            <div className="form-section-body form-grid">
-              <label className="field field-full">
-                Default invoice payment terms
-                <textarea
-                  rows={4}
-                  {...register("invoiceTerms")}
-                  placeholder="Enter your agreed standard payment terms"
-                />
-                <small className="input-hint">
-                  Only terms you provide will appear on new documents.
-                </small>
-              </label>
-              <label className="field field-full">
-                Default quotation terms
-                <textarea
-                  rows={4}
-                  {...register("quotationTerms")}
-                  placeholder="Enter your quotation terms and conditions"
-                />
-              </label>
-              <label className="field field-full">
-                Footer message
-                <input
-                  {...register("footerMessage")}
-                  placeholder="A short message for your customer"
-                />
-                {errors.footerMessage ? (
-                  <small className="field-error">
-                    {errors.footerMessage.message}
-                  </small>
-                ) : null}
-              </label>
-            </div>
-          </section>
-          <div className="settings-actions">
-            <Button
-              variant="secondary"
-              type="button"
-              disabled={!isDirty}
-              onClick={() => reset(workspace.business)}
-            >
-              Discard changes
-            </Button>
-            <Button type="submit" disabled={isSubmitting || !isDirty}>
-              <Save size={16} />
-              {isSubmitting ? "Saving…" : "Save settings"}
-            </Button>
-          </div>
+          </fieldset>
         </form>
         <aside className="settings-aside">
           <section className="settings-note">
@@ -262,15 +282,20 @@ export function Settings() {
           </section>
           <section className="settings-note">
             <UsersRound size={22} />
-            <h3>A preview of your workspace</h3>
+            <h3>Your workspace records</h3>
             <p>
-              This first phase saves records in this browser. Staff sign-in,
-              shared cloud storage and email delivery are not connected yet.
+              Saved records use{" "}
+              {storage === "supabase"
+                ? "your shared Supabase database"
+                : "this browser"}
+              . Email delivery is not connected yet.
             </p>
             <p>
               {workspace.demo
                 ? "The initial customers and documents are fictional demo records."
-                : "You are working with an empty-start device workspace."}
+                : storage === "supabase"
+                  ? "Cloud records are shared with authorised JP Glass staff."
+                  : "You are working with an empty-start device workspace."}
             </p>
             <Button
               type="button"
@@ -290,29 +315,31 @@ export function Settings() {
               Export workspace backup
             </Button>
           </section>
-          <section className="panel danger-zone">
-            <h3>Workspace data</h3>
-            <p>
-              Start clean or return to the example workspace. Export a backup
-              before replacing your current records.
-            </p>
-            <Button
-              type="button"
-              variant="secondary"
-              className="full-width"
-              size="sm"
-              onClick={() => setResetType("empty")}
-            >
-              Start with an empty workspace
-            </Button>
-            <button
-              className="reset-demo-button"
-              onClick={() => setResetType("demo")}
-            >
-              <RotateCcw size={13} />
-              Restore demo workspace
-            </button>
-          </section>
+          {storage === "local" ? (
+            <section className="panel danger-zone">
+              <h3>Workspace data</h3>
+              <p>
+                Start clean or return to the example workspace. Export a backup
+                before replacing your current records.
+              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                className="full-width"
+                size="sm"
+                onClick={() => setResetType("empty")}
+              >
+                Start with an empty workspace
+              </Button>
+              <button
+                className="reset-demo-button"
+                onClick={() => setResetType("demo")}
+              >
+                <RotateCcw size={13} />
+                Restore demo workspace
+              </button>
+            </section>
+          ) : null}
         </aside>
       </div>
       <Sheet
@@ -337,10 +364,11 @@ export function Settings() {
           </Button>
           <Button
             variant="destructive"
-            onClick={() => {
-              resetWorkspace(resetType === "empty");
-              setResetType(null);
-              window.location.reload();
+            onClick={async () => {
+              if (await resetWorkspace(resetType === "empty")) {
+                setResetType(null);
+                window.location.reload();
+              }
             }}
           >
             Replace workspace

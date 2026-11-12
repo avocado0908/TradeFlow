@@ -1,0 +1,98 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
+import { pdfRequestSchema } from "@/lib/validation";
+import { catalogSchema } from "@/lib/catalog";
+import { calculate } from "@/pdf/calculate";
+import type { Workspace } from "@/lib/model";
+const customer = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  company: z.string().default(""),
+  email: z.string().default(""),
+  phone: z.string().default(""),
+  billingAddress: z.string().default(""),
+  siteAddress: z.string().default(""),
+  notes: z.string().default(""),
+});
+const document = z.object({
+  id: z.string().min(1),
+  kind: z.enum(["invoice", "quotation"]),
+  status: z.enum(["draft", "sent", "accepted", "rejected", "cancelled"]),
+  data: pdfRequestSchema.shape.data,
+  business: pdfRequestSchema.shape.business,
+  payments: z.array(
+    z.object({
+      id: z.string(),
+      date: z.string(),
+      amountCents: z.number().int().positive(),
+      reference: z.string(),
+    }),
+  ),
+  createdAt: z.string(),
+  sourceQuotationId: z.string().optional(),
+});
+const schema = z.object({
+  revision: z.number().int().nonnegative(),
+  role: z.enum(["admin", "staff"]),
+  workspace: z.object({
+    version: z.literal(1),
+    demo: z.literal(false),
+    documents: z.array(document),
+    customers: z.array(customer),
+    catalog: catalogSchema,
+    business: pdfRequestSchema.shape.business,
+    counters: z.object({
+      invoice: z.number().int().positive(),
+      quotation: z.number().int().positive(),
+    }),
+  }),
+});
+export interface CloudSnapshot {
+  revision: number;
+  role: "admin" | "staff";
+  workspace: Workspace;
+}
+export function parseCloudSnapshot(value: unknown): CloudSnapshot {
+  const parsed = schema.parse(value);
+  parsed.workspace.documents.forEach((doc) => calculate(doc.data));
+  return parsed;
+}
+export class CloudConflictError extends Error {}
+export async function loadCloudWorkspace(
+  client: SupabaseClient,
+): Promise<CloudSnapshot> {
+  const { data, error } = await client.rpc("jp_load_workspace");
+  if (error) throw new Error(error.message);
+  return parseCloudSnapshot(data);
+}
+export async function saveCloudWorkspace(
+  client: SupabaseClient,
+  workspace: Workspace,
+  revision: number,
+  requestId: string,
+  importing = false,
+): Promise<CloudSnapshot> {
+  // Validate before making a write. The SQL function independently checks money,
+  // snapshots, permissions, revision, numbering, transitions and payment history.
+  parseCloudSnapshot({
+    workspace: { ...workspace, demo: false },
+    revision,
+    role: "admin",
+  });
+  const args = {
+    p_state: { ...workspace, demo: false },
+    p_expected_revision: revision,
+    p_request_id: requestId,
+    p_import: importing,
+  };
+  let result = await client.rpc("jp_save_workspace", args);
+  // Re-use the same idempotency ID if a transport error made the result unknown.
+  if (result.error && !result.error.code)
+    result = await client.rpc("jp_save_workspace", args);
+  if (result.error) {
+    if (result.error.code === "40001")
+      throw new CloudConflictError(result.error.message);
+    throw new Error(result.error.message);
+  }
+  return parseCloudSnapshot(result.data);
+}
