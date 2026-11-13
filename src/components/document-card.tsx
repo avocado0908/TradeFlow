@@ -37,11 +37,12 @@ export function DocumentCard({
         <Icon size={20} />
       </div>
       <div className="document-card-info">
-        <strong>{doc.data.customer.company || doc.data.customer.name}</strong>
+        <strong>{doc.data.siteAddress || "Site address not set"}</strong>
         <span>
           {doc.data.number}
           <i /> {formatDate(doc.data.date)}
         </span>
+        <span>{doc.data.customer.company || doc.data.customer.name}</span>
       </div>
       <div className="document-card-end">
         <strong>{currency(documentTotal(doc))}</strong>
@@ -61,7 +62,7 @@ export function DocumentTable({
       <table className="document-table">
         <thead>
           <tr>
-            <th>Customer / document</th>
+            <th>Site address / number</th>
             <th>Date</th>
             <th>Status</th>
             <th className="align-right">Amount (NZD)</th>
@@ -87,9 +88,12 @@ export function DocumentTable({
                   </span>
                   <span>
                     <strong>
-                      {doc.data.customer.company || doc.data.customer.name}
+                      {doc.data.siteAddress || "Site address not set"}
                     </strong>
                     <small>{doc.data.number}</small>
+                    <small>
+                      {doc.data.customer.company || doc.data.customer.name}
+                    </small>
                   </span>
                 </Link>
               </td>

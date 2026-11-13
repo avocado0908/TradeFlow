@@ -57,7 +57,7 @@ export function DocumentList({ kind }: { kind: Kind }) {
     .filter(
       (d) =>
         (filter === "all" || documentStatus(d) === filter) &&
-        `${d.data.number} ${d.data.customer.name} ${d.data.customer.company || ""}`
+        `${d.data.siteAddress || ""} ${d.data.number} ${d.data.customer.name} ${d.data.customer.company || ""}`
           .toLowerCase()
           .includes(debounced.toLowerCase()),
     )
@@ -142,7 +142,7 @@ export function DocumentList({ kind }: { kind: Kind }) {
             <input
               type="search"
               aria-label={`Search ${kind}s`}
-              placeholder={`Search customers or ${kind} number…`}
+              placeholder="Search site address, number or customer…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
