@@ -28,7 +28,7 @@ export async function fetchPDF(doc: BusinessDocument, signal?: AbortSignal) {
     parsed.kind,
     parsed.data,
     parsed.business,
-    assetPath("/jpglass-logo.png"),
+    assetPath("/jpglass-logo.png?v=balustrades-20261113"),
   );
   if (signal?.aborted)
     throw new DOMException("PDF generation cancelled", "AbortError");
