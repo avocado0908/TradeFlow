@@ -163,3 +163,11 @@ Open a draft invoice, choose **Delete draft invoice** from its actions or mobile
 Issued invoices and any invoice with payment history are protected. The original quotation (if converted), customer records and
 number counters are preserved. A revision check prevents stale screens from deleting invoices that another staff member has issued.
 Device-local workspaces do not require this database migration.
+
+## Optional customer names
+
+Apply [`202611130004_optional_customer_names.sql`](../supabase/migrations/202611130004_optional_customer_names.sql)
+in Supabase SQL Editor after your other pending migrations, or apply pending migrations with `supabase db push`.
+This allows blank customer names in customer records, quotations and invoices while preserving the 100-character limit.
+It updates the installed save function without replacing its payment or permission safeguards and can be re-run.
+Installation / site addresses remain required when editing quotations and invoices. PDFs leave missing customer details blank.

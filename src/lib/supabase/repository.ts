@@ -6,7 +6,7 @@ import { calculate } from "@/pdf/calculate";
 import type { Workspace, Kind } from "@/lib/model";
 const customer = z.object({
   id: z.string().min(1),
-  name: z.string().min(1),
+  name: z.string().trim().max(100),
   company: z.string().default(""),
   email: z.string().default(""),
   phone: z.string().default(""),

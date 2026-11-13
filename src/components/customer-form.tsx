@@ -6,7 +6,7 @@ import { useWorkspace } from "./workspace-provider";
 import { Button } from "./ui/button";
 import type { Customer } from "@/lib/model";
 const schema = z.object({
-  name: z.string().trim().min(1, "Enter the customer’s name.").max(100),
+  name: z.string().trim().max(100),
   company: z.string().max(100),
   email: z.union([z.email("Enter a valid email address."), z.literal("")]),
   phone: z.string().max(40),
@@ -54,7 +54,7 @@ export function CustomerForm({
     >
       <div className="form-grid">
         <label className="field field-full">
-          Customer name <span className="required-dot">*</span>
+          Customer name <span className="optional-label">Optional</span>
           <input
             autoComplete="name"
             {...register("name")}

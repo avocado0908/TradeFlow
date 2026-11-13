@@ -21,7 +21,7 @@ import { Sheet } from "./ui/sheet";
 import { Button } from "./ui/button";
 import { CustomerForm } from "./customer-form";
 import { DocumentCard } from "./document-card";
-import { initials } from "@/lib/model";
+import { initials, documentMatchesCustomer } from "@/lib/model";
 export function Customers({ startOpen = false }: { startOpen?: boolean }) {
   const { workspace } = useWorkspace();
   const router = useRouter();
@@ -72,11 +72,23 @@ export function Customers({ startOpen = false }: { startOpen?: boolean }) {
               <span
                 className={`customer-avatar customer-avatar-lg tint-${c.name.length % 4}`}
               >
-                {initials(c.company || c.name)}
+                {initials(
+                  c.company ||
+                    c.name ||
+                    c.siteAddress ||
+                    c.email ||
+                    "Unnamed customer",
+                )}
               </span>
               <ChevronRight size={18} />
             </div>
-            <h3>{c.company || c.name}</h3>
+            <h3>
+              {c.company ||
+                c.name ||
+                c.siteAddress ||
+                c.email ||
+                "Unnamed customer"}
+            </h3>
             <p>{c.company ? c.name : "Individual customer"}</p>
             <div className="customer-card-contact">
               <Mail size={15} />
@@ -85,10 +97,8 @@ export function Customers({ startOpen = false }: { startOpen?: boolean }) {
             <div className="customer-card-bottom">
               <span>
                 {
-                  workspace.documents.filter(
-                    (d) =>
-                      d.data.customer.name === c.name &&
-                      d.data.customer.company === c.company,
+                  workspace.documents.filter((d) =>
+                    documentMatchesCustomer(d, c),
                   ).length
                 }{" "}
                 documents
@@ -145,9 +155,8 @@ export function CustomerDetail({ id }: { id: string }) {
         <Link href="/customers">Back to customers</Link>
       </div>
     );
-  const documents = workspace.documents.filter(
-    (d) =>
-      d.data.customer.name === c.name && d.data.customer.company === c.company,
+  const documents = workspace.documents.filter((d) =>
+    documentMatchesCustomer(d, c),
   );
   return (
     <div className="detail-page">
@@ -157,7 +166,13 @@ export function CustomerDetail({ id }: { id: string }) {
       <div className="page-heading">
         <div>
           <p className="eyebrow">CUSTOMER DETAILS</p>
-          <h1>{c.company || c.name}</h1>
+          <h1>
+            {c.company ||
+              c.name ||
+              c.siteAddress ||
+              c.email ||
+              "Unnamed customer"}
+          </h1>
           <p className="page-subtitle">
             {c.company ? c.name : "Your customer, at a glance."}
           </p>
@@ -171,7 +186,13 @@ export function CustomerDetail({ id }: { id: string }) {
           <span
             className={`customer-avatar customer-avatar-lg tint-${c.name.length % 4}`}
           >
-            {initials(c.company || c.name)}
+            {initials(
+              c.company ||
+                c.name ||
+                c.siteAddress ||
+                c.email ||
+                "Unnamed customer",
+            )}
           </span>
           <h2>Contact details</h2>
           {[

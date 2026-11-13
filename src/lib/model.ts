@@ -108,6 +108,21 @@ export function initials(name: string) {
     .join("")
     .toUpperCase();
 }
+export function documentMatchesCustomer(
+  doc: BusinessDocument,
+  customer: Customer,
+) {
+  if (customer.name || customer.company)
+    return (
+      doc.data.customer.name === customer.name &&
+      (doc.data.customer.company || "") === customer.company
+    );
+  return Boolean(
+    (customer.email && doc.data.customer.email === customer.email) ||
+    (customer.phone && doc.data.customer.phone === customer.phone) ||
+    (customer.siteAddress && doc.data.siteAddress === customer.siteAddress),
+  );
+}
 export function activePayments(doc: BusinessDocument) {
   const reversed = new Set(
     doc.payments.map((payment) => payment.reversesPaymentId).filter(Boolean),

@@ -222,7 +222,7 @@ function EmailSheet({
           Message
           <textarea
             rows={5}
-            defaultValue={`Hi ${doc.data.customer.name},\n\nPlease find your ${doc.kind} attached. Let us know if you have any questions.\n\nThank you,\n${doc.business.contactName || "JP Glass"}`}
+            defaultValue={`Hi${doc.data.customer.name ? ` ${doc.data.customer.name}` : ""},\n\nPlease find your ${doc.kind} attached. Let us know if you have any questions.\n\nThank you,\n${doc.business.contactName || "JP Glass"}`}
           />
         </label>
         <div className="email-attachment">
@@ -456,7 +456,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
           </div>
           <p className="page-subtitle">
             {doc.data.projectTitle ||
-              `${titleFor(kind)} for ${doc.data.customer.company || doc.data.customer.name}`}
+              `${titleFor(kind)} for ${doc.data.customer.company || doc.data.customer.name || "Customer details not provided"}`}
           </p>
         </div>
         <button
@@ -476,7 +476,11 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
               </span>
               <div>
                 <span>CUSTOMER</span>
-                <h2>{doc.data.customer.company || doc.data.customer.name}</h2>
+                <h2>
+                  {doc.data.customer.company ||
+                    doc.data.customer.name ||
+                    "Customer details not provided"}
+                </h2>
                 {doc.data.customer.company ? (
                   <p>{doc.data.customer.name}</p>
                 ) : null}
@@ -930,7 +934,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
         }
         description={
           confirm === "delete"
-            ? `${doc.data.number} · ${doc.data.customer.company || doc.data.customer.name}`
+            ? `${doc.data.number} · ${doc.data.customer.company || doc.data.customer.name || "Customer details not provided"}`
             : confirm === "cancel"
               ? "The original record will stay in your workspace."
               : "Issued documents are locked so their original details stay intact."

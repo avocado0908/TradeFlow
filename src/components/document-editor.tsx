@@ -422,7 +422,8 @@ function EditorForm({
               {showCustomerFields ? (
                 <div className="form-grid customer-fields">
                   <label className="field">
-                    Customer name
+                    Customer name{" "}
+                    <span className="optional-label">Optional</span>
                     <input
                       {...register("customerName")}
                       autoComplete="name"
@@ -952,10 +953,18 @@ function EditorForm({
                 <UserRound size={20} />
               </span>
               <span>
-                <strong>{c.company || c.name}</strong>
+                <strong>
+                  {c.company ||
+                    c.name ||
+                    c.siteAddress ||
+                    c.email ||
+                    "Unnamed customer"}
+                </strong>
                 <small>{c.company ? c.name : c.email || "Customer"}</small>
               </span>
-              {values.customerName === c.name ? (
+              {(c.name || c.company) &&
+              values.customerName === c.name &&
+              values.company === c.company ? (
                 <Check size={18} />
               ) : (
                 <ChevronRight size={17} />

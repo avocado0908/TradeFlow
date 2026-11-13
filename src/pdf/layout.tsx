@@ -184,8 +184,7 @@ export function prepareDocument({
   const discounts = discountSummary(c);
   const invoice = kind === "INVOICE";
   const date = displayDate(data.date);
-  if (!data.number.trim() || !data.customer.name.trim())
-    throw new Error("Document number and customer name are required");
+  if (!data.number.trim()) throw new Error("Document number is required");
   for (const item of data.items) {
     optionSelectionsSchema.parse(item.optionSelections ?? []);
     if (

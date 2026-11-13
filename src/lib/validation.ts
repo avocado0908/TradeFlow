@@ -84,7 +84,7 @@ const date = z
   }, "Choose a valid date.");
 export const editorSchema = z
   .object({
-    customerName: z.string().trim().min(1, "Add a customer name.").max(100),
+    customerName: z.string().trim().max(100),
     company: z.string().max(100),
     email: z.union([z.email("Enter a valid email."), z.literal("")]),
     phone: z.string().max(40),
@@ -220,7 +220,7 @@ export const pdfRequestSchema = z.object({
     number: z.string().min(1).max(40),
     date,
     customer: z.object({
-      name: z.string().min(1).max(100),
+      name: z.string().trim().max(100),
       company: z.string().max(100).optional(),
       email: z.string().max(150).optional(),
       phone: z.string().max(40).optional(),
