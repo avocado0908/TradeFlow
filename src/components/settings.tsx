@@ -107,14 +107,14 @@ export function Settings() {
                 <div className="settings-logo">
                   <Image
                     src={assetPath("/jpglass-logo.png")}
-                    alt="Original JP Glass logo"
+                    alt="JP Glass Balustrades logo"
                     width={72}
                     height={66}
                     style={{ height: "auto" }}
                   />
                   <div>
-                    <strong>Original JP Glass logo</strong>
-                    <p>Preserved from your reference invoice.</p>
+                    <strong>JP Glass Balustrades logo</strong>
+                    <p>Used throughout the app and on exported documents.</p>
                   </div>
                 </div>
                 <div className="form-grid">

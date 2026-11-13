@@ -60,7 +60,7 @@ The database independently calculates totals, assigns numbers transactionally, p
 
 The initial workspace contains explicitly fictional demo customers and documents. **Settings → Start with an empty workspace** replaces those records after confirmation. Export a backup before replacing a workspace.
 
-Saved customers, documents, payments and business settings live in this browser's `localStorage`. In-progress forms use `sessionStorage`. Browser origins and devices have separate workspaces; clearing storage removes local records. GitHub hosts the website code and assets. When Supabase is configured, saved records live in that shared database; otherwise they stay in browser storage. PDF document content is processed on the device, and the original logo is loaded from the same site.
+Saved customers, documents, payments and business settings live in this browser's `localStorage`. In-progress forms use `sessionStorage`. Browser origins and devices have separate workspaces; clearing storage removes local records. GitHub hosts the website code and assets. When Supabase is configured, saved records live in that shared database; otherwise they stay in browser storage. PDF document content is processed on the device, and the logo is loaded from the same site.
 
 Without Supabase configuration, the app remains device-local. With Supabase configured and the migration applied, staff sign-in, shared records, transactional numbering and save/import audit entries are enabled. External email delivery for quotations/invoices remains unconnected. The Send Email sheet explains this and offers a PDF download. It never reports an email as sent.
 
@@ -68,7 +68,7 @@ GitHub Pages has no application server. Supabase provides the authenticated data
 
 ## PDF reference and business facts
 
-The supplied `JP-glass-invoice -template.pdf` contains one A4 invoice page. The logo was extracted directly into `assets/jpglass-logo.png`. The templates reproduce its Helvetica typography, cyan rule, information grid, navy table heading, pale-blue stripes, highlighted total, notes box and footer. No separate quotation reference was supplied, so the quotation uses that design with quotation headings and an optional validity date.
+The supplied `JP-glass-invoice -template.pdf` contains one A4 invoice page. The current JP Glass Balustrades logo is supplied separately and stored in `assets/jpglass-logo.png` and `public/jpglass-logo.png`. The templates reproduce the reference invoice's Helvetica typography, cyan rule, information grid, navy table heading, pale-blue stripes, highlighted total, notes box and footer. No separate quotation reference was supplied, so the quotation uses that design with quotation headings and an optional validity date.
 
 Defaults in `src/pdf/business-settings.ts` come exclusively from the reference: registered/footer names, Jun, phone, GST number, ASB account details and the thank-you message. Missing email, address, legal terms, deadlines and deposit policies are not invented. Add them in Settings when provided. Saved documents retain their business/customer snapshots.
 
