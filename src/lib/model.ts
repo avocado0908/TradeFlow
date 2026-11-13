@@ -18,6 +18,9 @@ export interface Payment {
   date: string;
   amountCents: number;
   reference: string;
+  reversesPaymentId?: string;
+  originalAmountCents?: number;
+  undoneAt?: string;
 }
 export interface BusinessDocument {
   id: string;
@@ -37,6 +40,37 @@ export interface Workspace {
   catalog: CatalogEntry[];
   business: BusinessSettings;
   counters: Record<Kind, number>;
+}
+export function removeDraftDocument(
+  workspace: Workspace,
+  id: string,
+  kind: Kind,
+): Workspace {
+  const document = workspace.documents.find((document) => document.id === id);
+  if (
+    !document ||
+    document.kind !== kind ||
+    document.status !== "draft" ||
+    document.payments.length
+  )
+    throw new Error(
+      `Only draft ${kind}s without payment history can be deleted.`,
+    );
+  if (
+    kind === "quotation" &&
+    workspace.documents.some((document) => document.sourceQuotationId === id)
+  )
+    throw new Error("A quotation linked to an invoice cannot be deleted.");
+  return {
+    ...workspace,
+    documents: workspace.documents.filter((document) => document.id !== id),
+  };
+}
+export function removeDraftQuotation(
+  workspace: Workspace,
+  id: string,
+): Workspace {
+  return removeDraftDocument(workspace, id, "quotation");
 }
 export function today() {
   return new Intl.DateTimeFormat("en-CA", {
@@ -74,8 +108,53 @@ export function initials(name: string) {
     .join("")
     .toUpperCase();
 }
+export function activePayments(doc: BusinessDocument) {
+  const reversed = new Set(
+    doc.payments.map((payment) => payment.reversesPaymentId).filter(Boolean),
+  );
+  return doc.payments.filter(
+    (payment) =>
+      payment.amountCents > 0 &&
+      !payment.reversesPaymentId &&
+      !reversed.has(payment.id),
+  );
+}
 export function paidCents(doc: BusinessDocument) {
-  return doc.payments.reduce((s, p) => s + p.amountCents, 0);
+  return activePayments(doc).reduce(
+    (sum, payment) => sum + payment.amountCents,
+    0,
+  );
+}
+export function undoInvoicePayment(
+  doc: BusinessDocument,
+  paymentId: string,
+): BusinessDocument {
+  if (doc.kind !== "invoice" || doc.status !== "sent")
+    throw new Error("Only issued invoice payments can be undone.");
+  const payment = activePayments(doc).find(
+    (payment) => payment.id === paymentId,
+  );
+  if (!payment)
+    throw new Error(
+      "This payment has already been undone or no longer exists.",
+    );
+  return {
+    ...doc,
+    data: {
+      ...doc.data,
+      amountPaidCents: paidCents(doc) - payment.amountCents,
+    },
+    payments: doc.payments.map((entry) =>
+      entry.id === payment.id
+        ? {
+            ...entry,
+            amountCents: 0,
+            originalAmountCents: payment.amountCents,
+            undoneAt: new Date().toISOString(),
+          }
+        : entry,
+    ),
+  };
 }
 export function documentStatus(doc: BusinessDocument): string {
   if (doc.status === "cancelled") return "cancelled";

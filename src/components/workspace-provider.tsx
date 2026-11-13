@@ -11,13 +11,20 @@ import {
 import { Check, CircleAlert, X } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createWorkspace } from "@/lib/demo";
-import type { Workspace, BusinessDocument, Customer, Kind } from "@/lib/model";
+import {
+  removeDraftDocument,
+  type Workspace,
+  type BusinessDocument,
+  type Customer,
+  type Kind,
+} from "@/lib/model";
 import { calculate } from "@/pdf/calculate";
 import { loadCatalog } from "@/lib/catalog";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import {
   loadCloudWorkspace,
   saveCloudWorkspace,
+  deleteCloudDraftDocument,
   CloudConflictError,
   type CloudSnapshot,
 } from "@/lib/supabase/repository";
@@ -39,6 +46,7 @@ interface Context {
   notify: (message: string, error?: boolean) => void;
   saveDocument: (doc: BusinessDocument) => Promise<BusinessDocument | null>;
   saveCustomer: (c: Customer) => Promise<boolean>;
+  deleteDraftDocument: (id: string, kind: Kind) => Promise<boolean>;
   createNumber: (kind: Kind) => string;
   reset: (empty: boolean) => Promise<boolean>;
   refresh: () => Promise<void>;
@@ -206,8 +214,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     const id = setTimeout(() => setToast(null), 6000);
     return () => clearTimeout(id);
   }, [toast]);
-  const update = useCallback(
-    (fn: (s: Workspace) => Workspace): Promise<boolean> => {
+  const commit = useCallback(
+    (
+      fn: (s: Workspace) => Workspace,
+      deleteDocument?: { id: string; kind: Kind },
+    ): Promise<boolean> => {
       const userAtRequest = userRef.current;
       const work = queue.current.then(async () => {
         savingRef.current = true;
@@ -223,12 +234,20 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
               userAtRequest !== userRef.current
             )
               throw new Error("Sign in before saving cloud records.");
-            const saved = await saveCloudWorkspace(
-              supabase,
-              next,
-              revisionRef.current,
-              crypto.randomUUID(),
-            );
+            const saved = deleteDocument
+              ? await deleteCloudDraftDocument(
+                  supabase,
+                  deleteDocument.id,
+                  deleteDocument.kind,
+                  revisionRef.current,
+                  crypto.randomUUID(),
+                )
+              : await saveCloudWorkspace(
+                  supabase,
+                  next,
+                  revisionRef.current,
+                  crypto.randomUUID(),
+                );
             if (userAtRequest !== userRef.current)
               throw new Error(
                 "Your session changed. Sign in to review the save.",
@@ -263,6 +282,15 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       return work;
     },
     [apply, notify, refresh],
+  );
+  const update = useCallback(
+    (fn: (s: Workspace) => Workspace) => commit(fn),
+    [commit],
+  );
+  const deleteDraftDocument = useCallback(
+    (id: string, kind: Kind) =>
+      commit((state) => removeDraftDocument(state, id, kind), { id, kind }),
+    [commit],
   );
   const createNumber = useCallback(
     (kind: Kind) =>
@@ -395,6 +423,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         notify,
         saveDocument,
         saveCustomer,
+        deleteDraftDocument,
         createNumber,
         reset,
         refresh,

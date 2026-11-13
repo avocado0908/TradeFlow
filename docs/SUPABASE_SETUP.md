@@ -120,3 +120,46 @@ Cloud saves are acknowledged only after the RPC commits. Offline/failed saves sh
 Set an independent backup/export routine. Free-plan recovery options differ from paid backups; do not treat browser cache or GitHub source control as a database backup. Saved records are stored in distinct PostgreSQL tables, while line items/customer/business details are JSON snapshots for document fidelity.
 
 This first cloud adapter uses one locked, revision-checked workspace transaction per save. It fits a small staff workspace and rejects stale writes. Large historical datasets should move to paginated reads and per-entity RPC mutations instead of loading the whole workspace. It does not implement email delivery or a multi-business tenant-management interface.
+
+## Correct a payment recorded by mistake
+
+Apply the entire [`202611130001_undo_invoice_payments.sql`](../supabase/migrations/202611130001_undo_invoice_payments.sql)
+in Supabase SQL Editor after the original migration, or use `supabase db push`. Re-running this updated file is safe, including if an earlier correction migration was applied.
+
+On a paid invoice choose **Undo last payment**, or open **Payment history → Undo payment** for a specific receipt.
+After confirmation, that payment's amount becomes **$0.00**. Its original amount, date, reference and undo timestamp remain in the payment history.
+Other valid payments are unchanged. The invoice updates to Sent, Partially paid, or Overdue according to its remaining balance and due date.
+This is a bookkeeping correction, not a bank refund, and does not email the customer.
+
+The database allows only a one-way change from the original positive amount to zero, with matching original-amount metadata.
+Existing zeroed records cannot be restored, removed or rewritten. A new payment can be recorded when money is received correctly.
+Legacy reversal records remain supported. New undo operations do not add a second payment.
+
+### Database update message
+
+The original database function rejects changes to recorded payment amounts. The website cannot override that rule.
+Run the **entire updated migration** in **Supabase → SQL Editor → New query**, then refresh the app and retry.
+The app checks database support before submitting a correction, so no unsupported payment changes are saved.
+Device-local workspaces do not need a database migration.
+
+## Delete a draft quotation
+
+Apply [`202611130002_delete_draft_quotations.sql`](../supabase/migrations/202611130002_delete_draft_quotations.sql)
+in Supabase SQL Editor after the original shared-workspace migration, or apply pending migrations with `supabase db push`.
+This migration is independent of payment corrections and can be re-run.
+
+Open a draft quotation and choose **Delete draft quotation** from its actions or mobile **More** menu, then confirm.
+Deletion is permanent; customer records and invoice/quotation number counters are preserved. Issued, accepted, rejected,
+cancelled and invoice-linked quotations cannot be deleted. Staff authentication, a workspace revision check and an audit entry
+protect the operation. Device-local workspaces do not require a database migration.
+
+## Delete a draft invoice
+
+Apply [`202611130003_delete_draft_invoices.sql`](../supabase/migrations/202611130003_delete_draft_invoices.sql)
+in Supabase SQL Editor after the original shared-workspace migration, or apply pending migrations with `supabase db push`.
+This migration can be re-run and does not depend on the payment-correction or quotation-deletion migration.
+
+Open a draft invoice, choose **Delete draft invoice** from its actions or mobile **More** menu, and confirm permanent deletion.
+Issued invoices and any invoice with payment history are protected. The original quotation (if converted), customer records and
+number counters are preserved. A revision check prevents stale screens from deleting invoices that another staff member has issued.
+Device-local workspaces do not require this database migration.

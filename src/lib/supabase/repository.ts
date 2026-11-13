@@ -3,7 +3,7 @@ import { z } from "zod";
 import { pdfRequestSchema } from "@/lib/validation";
 import { catalogSchema } from "@/lib/catalog";
 import { calculate } from "@/pdf/calculate";
-import type { Workspace } from "@/lib/model";
+import type { Workspace, Kind } from "@/lib/model";
 const customer = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -27,14 +27,20 @@ const document = z.object({
       amountCents: z.number().int().nonnegative(),
       originalAmountCents: z.number().int().positive().optional(),
       undoneAt: z.iso.datetime({ offset: true }).optional(),
-      reversesPaymentId: z.string().min(1).max(100).optional(),
       reference: z.string(),
+      reversesPaymentId: z.string().min(1).max(100).optional(),
     }),
   ),
   createdAt: z.string(),
   sourceQuotationId: z.string().optional(),
 });
 const schema = z.object({
+  capabilities: z
+    .object({
+      undoPayments: z.boolean(),
+      undoPaymentToZero: z.boolean().optional(),
+    })
+    .optional(),
   revision: z.number().int().nonnegative(),
   role: z.enum(["admin", "staff"]),
   workspace: z.object({
@@ -51,6 +57,7 @@ const schema = z.object({
   }),
 });
 export interface CloudSnapshot {
+  capabilities?: { undoPayments: boolean; undoPaymentToZero?: boolean };
   revision: number;
   role: "admin" | "staff";
   workspace: Workspace;
@@ -82,6 +89,25 @@ export async function saveCloudWorkspace(
     revision,
     role: "admin",
   });
+  const needsZeroPaymentSupport = workspace.documents.some((doc) =>
+    doc.payments.some(
+      (payment) =>
+        payment.originalAmountCents !== undefined || payment.undoneAt,
+    ),
+  );
+  const needsReversalSupport = workspace.documents.some((doc) =>
+    doc.payments.some((payment) => payment.reversesPaymentId),
+  );
+  if (needsZeroPaymentSupport || needsReversalSupport) {
+    const snapshot = await loadCloudWorkspace(client);
+    if (
+      (needsZeroPaymentSupport && !snapshot.capabilities?.undoPaymentToZero) ||
+      (needsReversalSupport && !snapshot.capabilities?.undoPayments)
+    )
+      throw new Error(
+        "To set a recorded payment to $0.00, update the database first: run the full 202611130001_undo_invoice_payments.sql file in Supabase SQL Editor, then refresh. No payment changes were saved.",
+      );
+  }
   const args = {
     p_state: { ...workspace, demo: false },
     p_expected_revision: revision,
@@ -95,6 +121,36 @@ export async function saveCloudWorkspace(
   if (result.error) {
     if (result.error.code === "40001")
       throw new CloudConflictError(result.error.message);
+    throw new Error(result.error.message);
+  }
+  return parseCloudSnapshot(result.data);
+}
+
+export async function deleteCloudDraftDocument(
+  client: SupabaseClient,
+  documentId: string,
+  kind: Kind,
+  revision: number,
+  requestId: string,
+): Promise<CloudSnapshot> {
+  const args = {
+    p_document_id: documentId,
+    p_expected_revision: revision,
+    p_request_id: requestId,
+  };
+  const rpc =
+    kind === "invoice"
+      ? "jp_delete_draft_invoice"
+      : "jp_delete_draft_quotation";
+  let result = await client.rpc(rpc, args);
+  if (result.error && !result.error.code) result = await client.rpc(rpc, args);
+  if (result.error) {
+    if (result.error.code === "40001")
+      throw new CloudConflictError(result.error.message);
+    if (["PGRST202", "42883"].includes(result.error.code))
+      throw new Error(
+        `Draft ${kind} deletion needs a database update. Run ${kind === "invoice" ? "202611130003_delete_draft_invoices.sql" : "202611130002_delete_draft_quotations.sql"} in Supabase SQL Editor, then refresh and try again. No ${kind} was deleted.`,
+      );
     throw new Error(result.error.message);
   }
   return parseCloudSnapshot(result.data);

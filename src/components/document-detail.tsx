@@ -27,6 +27,7 @@ import {
   Check,
   Mail,
   ShieldCheck,
+  Trash2,
 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -47,6 +48,8 @@ import {
   formatDate,
   today,
   paidCents,
+  activePayments,
+  undoInvoicePayment,
 } from "@/lib/model";
 import { calculate, currency, discountSummary } from "@/pdf/calculate";
 import { toCents } from "@/lib/validation";
@@ -269,15 +272,25 @@ function InfoIcon() {
   return <ShieldCheck size={18} />;
 }
 export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
-  const { workspace, update, saveDocument, notify, saving } = useWorkspace();
+  const {
+    workspace,
+    update,
+    saveDocument,
+    deleteDraftDocument,
+    notify,
+    saving,
+  } = useWorkspace();
   const router = useRouter();
   const [preview, setPreview] = useState<BusinessDocument | null>(null);
   const [more, setMore] = useState(false);
   const [payment, setPayment] = useState(false);
   const [history, setHistory] = useState(false);
+  const [undoPaymentId, setUndoPaymentId] = useState<string | null>(null);
   const [email, setEmail] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [confirm, setConfirm] = useState<"cancel" | "issue" | null>(null);
+  const [confirm, setConfirm] = useState<"cancel" | "issue" | "delete" | null>(
+    null,
+  );
   const doc = workspace.documents.find((d) => d.id === id && d.kind === kind);
   if (!doc)
     return (
@@ -294,6 +307,10 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
   const discounts = discountSummary(totals);
   const invoice = kind === "invoice";
   const balance = documentBalance(doc);
+  const paymentsInEffect = activePayments(doc);
+  const paymentToUndo = paymentsInEffect.find(
+    (payment) => payment.id === undoPaymentId,
+  );
   const activeInvoice =
     invoice && doc.status !== "draft" && doc.status !== "cancelled";
   const download = async () => {
@@ -368,6 +385,38 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
     if (saved) {
       notify("Draft invoice created. Original quotation preserved.");
       router.push(recordHref("invoice", saved.id, true));
+    }
+  };
+  const undoPayment = async () => {
+    if (!undoPaymentId) return;
+    if (
+      await update((state) => {
+        const current = state.documents.find(
+          (document) => document.id === doc.id,
+        );
+        if (!current) throw new Error("Invoice no longer exists.");
+        const corrected = undoInvoicePayment(current, undoPaymentId);
+        return {
+          ...state,
+          documents: state.documents.map((document) =>
+            document.id === doc.id ? corrected : document,
+          ),
+        };
+      })
+    ) {
+      notify("Payment undone. The balance and status have been updated.");
+      setUndoPaymentId(null);
+    }
+  };
+  const deleteDraft = async () => {
+    if (await deleteDraftDocument(doc.id, kind)) {
+      try {
+        sessionStorage.removeItem(`jpglass-editor-${kind}-${doc.id}`);
+      } catch {}
+      setConfirm(null);
+      setMore(false);
+      notify(`Draft ${kind} deleted.`);
+      router.replace(routeFor(kind));
     }
   };
   const changeStatus = async (next: BusinessDocument["status"]) => {
@@ -672,6 +721,33 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
                     <CircleCheck size={16} />
                     Mark as issued
                   </Button>
+                  {!doc.payments.length ? (
+                    <Button
+                      variant="ghost"
+                      disabled={saving}
+                      onClick={() => setConfirm("delete")}
+                    >
+                      <Trash2 size={16} />
+                      Delete draft {kind}
+                    </Button>
+                  ) : null}
+                </>
+              ) : null}
+              {invoice && status === "paid" && paymentsInEffect.length ? (
+                <>
+                  <div className="action-divider" />
+                  <Button
+                    variant="secondary"
+                    disabled={saving}
+                    onClick={() =>
+                      setUndoPaymentId(
+                        paymentsInEffect[paymentsInEffect.length - 1].id,
+                      )
+                    }
+                  >
+                    <Wallet size={16} />
+                    Undo last payment
+                  </Button>
                 </>
               ) : null}
               {activeInvoice && balance > 0 ? (
@@ -782,6 +858,21 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
               <ChevronRight size={16} />
             </button>
           ) : null}
+          {invoice && status === "paid" && paymentsInEffect.length ? (
+            <button
+              disabled={saving}
+              onClick={() => {
+                setMore(false);
+                setUndoPaymentId(
+                  paymentsInEffect[paymentsInEffect.length - 1].id,
+                );
+              }}
+            >
+              <Wallet size={18} />
+              Undo last payment
+              <ChevronRight size={16} />
+            </button>
+          ) : null}
           {invoice && doc.payments.length ? (
             <button
               onClick={() => {
@@ -794,7 +885,23 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
               <ChevronRight size={16} />
             </button>
           ) : null}
-          {doc.status !== "cancelled" && !doc.payments.length ? (
+          {doc.status === "draft" && !doc.payments.length ? (
+            <button
+              className="danger-text"
+              disabled={saving}
+              onClick={() => {
+                setMore(false);
+                setConfirm("delete");
+              }}
+            >
+              <Trash2 size={18} />
+              Delete draft {kind}
+              <ChevronRight size={16} />
+            </button>
+          ) : null}
+          {doc.status !== "cancelled" &&
+          !doc.payments.length &&
+          doc.status !== "draft" ? (
             <button
               className="danger-text"
               onClick={() => {
@@ -815,20 +922,26 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
           if (!open) setConfirm(null);
         }}
         title={
-          confirm === "cancel"
-            ? `Cancel this ${kind}?`
-            : `Mark ${doc.data.number} as issued?`
+          confirm === "delete"
+            ? `Delete this draft ${kind}?`
+            : confirm === "cancel"
+              ? `Cancel this ${kind}?`
+              : `Mark ${doc.data.number} as issued?`
         }
         description={
-          confirm === "cancel"
-            ? "The original record will stay in your workspace."
-            : "Issued documents are locked so their original details stay intact."
+          confirm === "delete"
+            ? `${doc.data.number} · ${doc.data.customer.company || doc.data.customer.name}`
+            : confirm === "cancel"
+              ? "The original record will stay in your workspace."
+              : "Issued documents are locked so their original details stay intact."
         }
       >
         <p className="confirmation-description">
-          {confirm === "cancel"
-            ? "This document will no longer be included in outstanding amounts. You can still view or duplicate it."
-            : "Use this after sharing the document with your customer. This action records its status; it does not send an email."}
+          {confirm === "delete"
+            ? `This permanently deletes the draft ${kind} and its line items. Your customer record stays in the workspace.${invoice && doc.sourceQuotationId ? " The original quotation is kept." : ""} This cannot be undone.`
+            : confirm === "cancel"
+              ? "This document will no longer be included in outstanding amounts. You can still view or duplicate it."
+              : "Use this after sharing the document with your customer. This action records its status; it does not send an email."}
         </p>
         <div className="sheet-actions">
           <Button variant="secondary" onClick={() => setConfirm(null)}>
@@ -836,12 +949,22 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
           </Button>
           <Button
             disabled={saving}
-            variant={confirm === "cancel" ? "destructive" : "default"}
+            variant={
+              confirm === "cancel" || confirm === "delete"
+                ? "destructive"
+                : "default"
+            }
             onClick={() =>
-              changeStatus(confirm === "cancel" ? "cancelled" : "sent")
+              confirm === "delete"
+                ? deleteDraft()
+                : changeStatus(confirm === "cancel" ? "cancelled" : "sent")
             }
           >
-            {confirm === "cancel" ? `Cancel ${kind}` : "Mark as issued"}
+            {confirm === "delete"
+              ? `Delete draft ${kind}`
+              : confirm === "cancel"
+                ? `Cancel ${kind}`
+                : "Mark as issued"}
           </Button>
         </div>
       </Sheet>
@@ -868,14 +991,89 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
                 </span>
                 <span>
                   <strong>{formatDate(p.date, true)}</strong>
-                  <small>{p.reference || "Payment received"}</small>
+                  <small>
+                    {p.reversesPaymentId
+                      ? "Payment correction"
+                      : paymentsInEffect.some((payment) => payment.id === p.id)
+                        ? "Payment received"
+                        : "Payment received — undone"}
+                  </small>
+                  {p.reference ? <small>{p.reference}</small> : null}
+                  {p.originalAmountCents !== undefined ? (
+                    <small>
+                      Original amount: {currency(p.originalAmountCents)}
+                      {p.undoneAt
+                        ? ` · Undone ${new Intl.DateTimeFormat("en-NZ", { dateStyle: "medium", timeZone: "Pacific/Auckland" }).format(new Date(p.undoneAt))}`
+                        : ""}
+                    </small>
+                  ) : null}
+                  {activeInvoice &&
+                  paymentsInEffect.some((payment) => payment.id === p.id) ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={saving}
+                      onClick={() => {
+                        setHistory(false);
+                        setUndoPaymentId(p.id);
+                      }}
+                    >
+                      Undo payment
+                    </Button>
+                  ) : null}
                 </span>
-                <b>{currency(p.amountCents)}</b>
+                <b>
+                  {currency(
+                    p.reversesPaymentId ? -p.amountCents : p.amountCents,
+                  )}
+                </b>
               </div>
             ))
           ) : (
             <p>No payments recorded yet.</p>
           )}
+        </div>
+      </Sheet>
+      <Sheet
+        open={undoPaymentId !== null}
+        onOpenChange={(open) => {
+          if (!open) setUndoPaymentId(null);
+        }}
+        title="Undo this payment?"
+        description="Correct a payment that was recorded by mistake."
+      >
+        {paymentToUndo ? (
+          <>
+            <p className="confirmation-description">
+              Undo the {currency(paymentToUndo.amountCents)} payment recorded on{" "}
+              {formatDate(paymentToUndo.date, true)}
+              {paymentToUndo.reference ? ` (${paymentToUndo.reference})` : ""}?
+              This payment will be changed to $0.00. The outstanding balance
+              will become {currency(balance + paymentToUndo.amountCents)}. Other
+              payments stay unchanged.
+            </p>
+            <p className="input-hint">
+              The original amount is kept in payment history with the date it
+              was undone. This does not refund money or send an email.
+              {doc.data.dueDate && doc.data.dueDate < today()
+                ? " This invoice will show as Overdue because its due date has passed."
+                : ""}
+            </p>
+          </>
+        ) : (
+          <p className="confirmation-description">
+            This payment is no longer available to undo. Close this dialog and
+            review the latest payment history.
+          </p>
+        )}
+        <div className="sheet-actions">
+          <Button variant="secondary" onClick={() => setUndoPaymentId(null)}>
+            Keep payment
+          </Button>
+          <Button disabled={saving || !paymentToUndo} onClick={undoPayment}>
+            {saving ? "Saving…" : "Undo payment"}
+          </Button>
         </div>
       </Sheet>
       {email ? <EmailSheet doc={doc} onClose={() => setEmail(false)} /> : null}

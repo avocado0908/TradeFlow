@@ -211,3 +211,89 @@ test("portable PDF text measurement agrees with the reference Helvetica metrics"
     }
   }
 });
+
+test("undoing an accidental paid receipt restores the balance and preserves its audit history", async () => {
+  const { undoInvoicePayment, activePayments, paidCents } =
+    await import("../src/lib/model");
+  const paid = createWorkspace().documents[4];
+  const before = structuredClone(paid);
+  const corrected = undoInvoicePayment(paid, paid.payments[0].id);
+  assert.equal(documentStatus(corrected), "sent");
+  assert.equal(documentBalance(corrected), documentTotal(paid));
+  assert.equal(corrected.data.amountPaidCents, 0);
+  assert.equal(paidCents(corrected), 0);
+  assert.deepEqual(activePayments(corrected), []);
+  assert.equal(corrected.payments.length, paid.payments.length);
+  assert.equal(corrected.payments[0].amountCents, 0);
+  assert.equal(
+    corrected.payments[0].originalAmountCents,
+    paid.payments[0].amountCents,
+  );
+  assert.ok(corrected.payments[0].undoneAt);
+  assert.equal(corrected.payments[0].id, paid.payments[0].id);
+  assert.deepEqual(paid, before);
+  assert.throws(
+    () => undoInvoicePayment(corrected, paid.payments[0].id),
+    /already been undone/,
+  );
+
+  assert.throws(
+    () =>
+      undoInvoicePayment({ ...paid, kind: "quotation" }, paid.payments[0].id),
+    /Only issued invoice/,
+  );
+  assert.throws(
+    () =>
+      undoInvoicePayment({ ...paid, status: "cancelled" }, paid.payments[0].id),
+    /Only issued invoice/,
+  );
+  assert.equal(
+    documentStatus({
+      ...corrected,
+      data: { ...corrected.data, dueDate: offsetDate(-1) },
+    }),
+    "overdue",
+  );
+});
+
+test("undo targets only the mistaken final payment and allows it to be recorded correctly later", async () => {
+  const { undoInvoicePayment, activePayments, paidCents } =
+    await import("../src/lib/model");
+  const invoice = createWorkspace().documents[4];
+  const total = documentTotal(invoice);
+  invoice.payments = [
+    {
+      id: "deposit",
+      date: offsetDate(-2),
+      amountCents: 50000,
+      reference: "Valid deposit",
+    },
+    {
+      id: "mistake",
+      date: offsetDate(0),
+      amountCents: total - 50000,
+      reference: "Accidental balance payment",
+    },
+  ];
+  const corrected = undoInvoicePayment(invoice, "mistake");
+  assert.equal(documentStatus(corrected), "partially paid");
+  assert.equal(paidCents(corrected), 50000);
+  assert.equal(documentBalance(corrected), total - 50000);
+  assert.equal(corrected.data.amountPaidCents, 50000);
+  assert.deepEqual(activePayments(corrected), [invoice.payments[0]]);
+  const repaid = {
+    ...corrected,
+    payments: [
+      ...corrected.payments,
+      {
+        id: "correct",
+        date: offsetDate(0),
+        amountCents: total - 50000,
+        reference: "Correct payment",
+      },
+    ],
+  };
+  assert.equal(documentStatus(repaid), "paid");
+  assert.equal(documentBalance(repaid), 0);
+  assert.equal(undoInvoicePayment(repaid, "correct").payments.length, 3);
+});

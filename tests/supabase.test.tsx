@@ -4,6 +4,13 @@ import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { randomUUID } from "node:crypto";
 import { calculate } from "../src/pdf/calculate";
+import {
+  undoInvoicePayment,
+  paidCents,
+  documentStatus,
+  documentBalance,
+} from "../src/lib/model";
+import { parseCloudSnapshot } from "../src/lib/supabase/repository";
 import type { Workspace, BusinessDocument } from "../src/lib/model";
 const admin = "10000000-0000-0000-0000-000000000001";
 const staff = "10000000-0000-0000-0000-000000000002";
@@ -290,6 +297,203 @@ test("Supabase migration and transactional security rules run against PostgreSQL
         const reloaded = await load();
         assert.equal(reloaded.revision, current.revision);
         assert.equal(reloaded.workspace.documents[0].payments.length, 1);
+      },
+    );
+    await t.test(
+      "a mistaken payment is zeroed without deleting receipts or editing other payment details",
+      async () => {
+        const invoiceBeforeUpgrade = current.workspace.documents[0];
+        const total = calculate(invoiceBeforeUpgrade.data).totalCents;
+        const finalPayment = {
+          id: "mistaken-final",
+          date: "2026-11-11",
+          amountCents: total - paidCents(invoiceBeforeUpgrade),
+          reference: "Mistaken final payment",
+        };
+        current = await save(
+          {
+            ...current.workspace,
+            documents: [
+              {
+                ...invoiceBeforeUpgrade,
+                payments: [...invoiceBeforeUpgrade.payments, finalPayment],
+              },
+            ],
+          },
+          current.revision,
+        );
+        const paid = current.workspace.documents[0];
+        await assert.rejects(
+          save(
+            {
+              ...current.workspace,
+              documents: [undoInvoicePayment(paid, finalPayment.id)],
+            },
+            current.revision,
+          ),
+          /Recorded payments cannot be edited/,
+        );
+        await db.exec("reset role");
+        const migration = await readFile(
+          new URL(
+            "../supabase/migrations/202611130001_undo_invoice_payments.sql",
+            import.meta.url,
+          ),
+          "utf8",
+        );
+        await db.exec(migration);
+        await db.exec(migration);
+        await identity(staff);
+        current = await load();
+        assert.equal(
+          parseCloudSnapshot(current).capabilities?.undoPaymentToZero,
+          true,
+        );
+        const original = structuredClone(current.workspace.documents[0]);
+        const corrected = undoInvoicePayment(original, finalPayment.id);
+        const invalid = {
+          ...corrected,
+          payments: corrected.payments.map((payment) =>
+            payment.originalAmountCents
+              ? { ...payment, originalAmountCents: 1 }
+              : payment,
+          ),
+        };
+        await assert.rejects(
+          save(
+            { ...current.workspace, documents: [invalid] },
+            current.revision,
+          ),
+          /cannot be edited/,
+        );
+        const state = { ...current.workspace, documents: [corrected] };
+        const before = current.revision;
+        const request = randomUUID();
+        current = await save(state, before, request);
+        const stored = parseCloudSnapshot(current).workspace.documents[0];
+        assert.equal(documentStatus(stored), "partially paid");
+        assert.equal(paidCents(stored), 50000);
+        assert.equal(stored.data.amountPaidCents, 50000);
+        assert.equal(documentBalance(stored), total - 50000);
+        assert.equal(stored.payments.length, 2);
+        assert.deepEqual(
+          stored.payments.find((payment) => payment.id === "payment-1"),
+          original.payments[0],
+        );
+        const zeroed = stored.payments.find(
+          (payment) => payment.id === finalPayment.id,
+        )!;
+        assert.equal(zeroed.amountCents, 0);
+        assert.equal(zeroed.originalAmountCents, finalPayment.amountCents);
+        assert.ok(zeroed.undoneAt);
+        assert.equal(zeroed.reference, finalPayment.reference);
+        assert.equal(
+          (await save(state, before, request)).workspace.documents[0].payments
+            .length,
+          2,
+        );
+        const changePayments = (payments: typeof stored.payments) => ({
+          ...current.workspace,
+          documents: [{ ...stored, payments }],
+        });
+        await assert.rejects(
+          save(
+            changePayments(
+              stored.payments.filter(
+                (payment) => payment.id !== finalPayment.id,
+              ),
+            ),
+            current.revision,
+          ),
+          /history cannot be removed/,
+        );
+        await assert.rejects(
+          save(
+            changePayments(
+              stored.payments.map((payment) =>
+                payment.id === finalPayment.id
+                  ? { ...payment, amountCents: finalPayment.amountCents }
+                  : payment,
+              ),
+            ),
+            current.revision,
+          ),
+          /cannot be edited/,
+        );
+        await assert.rejects(
+          save(
+            changePayments(
+              stored.payments.map((payment) =>
+                payment.id === finalPayment.id
+                  ? { ...payment, originalAmountCents: 1 }
+                  : payment,
+              ),
+            ),
+            current.revision,
+          ),
+          /cannot be edited/,
+        );
+        await assert.rejects(
+          save(
+            changePayments(
+              stored.payments.map((payment) =>
+                payment.id === "payment-1"
+                  ? { ...payment, reference: "Changed original" }
+                  : payment,
+              ),
+            ),
+            current.revision,
+          ),
+          /cannot be edited/,
+        );
+        await assert.rejects(
+          save(
+            changePayments([
+              ...stored.payments,
+              {
+                id: "zero-without-original",
+                date: "2026-11-11",
+                amountCents: 0,
+                reference: "",
+              },
+            ]),
+            current.revision,
+          ),
+          /New payments must be positive/,
+        );
+        await assert.rejects(
+          db.query("update public.jp_payments set amount_cents=0"),
+          /permission denied/,
+        );
+        const nonePaid = undoInvoicePayment(stored, "payment-1");
+        current = await save(
+          { ...current.workspace, documents: [nonePaid] },
+          current.revision,
+        );
+        assert.equal(current.workspace.documents[0].data.amountPaidCents, 0);
+        assert.equal(documentStatus(current.workspace.documents[0]), "sent");
+        const doc = current.workspace.documents[0];
+        current = await save(
+          {
+            ...current.workspace,
+            documents: [
+              {
+                ...doc,
+                payments: [
+                  ...doc.payments,
+                  {
+                    id: "correct-payment",
+                    date: "2026-11-11",
+                    amountCents: total,
+                    reference: "Correct payment",
+                  },
+                ],
+              },
+            ],
+          },
+          current.revision,
+        );
+        assert.equal(documentStatus(current.workspace.documents[0]), "paid");
       },
     );
     await t.test(

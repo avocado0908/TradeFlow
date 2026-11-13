@@ -25,6 +25,7 @@ import {
   documentTotal,
   documentBalance,
   paidCents,
+  activePayments,
   offsetDate,
   formatDate,
 } from "@/lib/model";
@@ -44,7 +45,7 @@ export function Dashboard() {
   const paid = invoices.reduce(
     (s, d) =>
       s +
-      d.payments
+      activePayments(d)
         .filter((p) => p.date.startsWith(month))
         .reduce((n, p) => n + p.amountCents, 0),
     0,
@@ -100,7 +101,7 @@ export function Dashboard() {
       paid: invoices.reduce(
         (s, d) =>
           s +
-          d.payments
+          activePayments(d)
             .filter((p) => p.date.startsWith(m))
             .reduce((n, p) => n + p.amountCents, 0),
         0,

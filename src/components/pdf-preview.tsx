@@ -10,14 +10,17 @@ import { Download, ExternalLink, FileText, RefreshCw } from "lucide-react";
 import { Sheet } from "./ui/sheet";
 import { Button } from "./ui/button";
 import { useWorkspace } from "./workspace-provider";
-import type { BusinessDocument } from "@/lib/model";
+import { paidCents, type BusinessDocument } from "@/lib/model";
 export async function fetchPDF(doc: BusinessDocument, signal?: AbortSignal) {
   if (signal?.aborted)
     throw new DOMException("PDF generation cancelled", "AbortError");
   const { pdfRequestSchema } = await import("@/lib/validation");
   const parsed = pdfRequestSchema.parse({
     kind: doc.kind,
-    data: doc.data,
+    data:
+      doc.kind === "invoice"
+        ? { ...doc.data, amountPaidCents: paidCents(doc) }
+        : doc.data,
     business: doc.business,
   });
   const { generateBrowserPDF } = await import("@/pdf/browser");
