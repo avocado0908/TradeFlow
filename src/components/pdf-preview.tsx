@@ -11,6 +11,7 @@ import { Sheet } from "./ui/sheet";
 import { Button } from "./ui/button";
 import { useWorkspace } from "./workspace-provider";
 import { paidCents, type BusinessDocument } from "@/lib/model";
+import { documentPDFFilename } from "@/pdf/filename";
 export async function fetchPDF(doc: BusinessDocument, signal?: AbortSignal) {
   if (signal?.aborted)
     throw new DOMException("PDF generation cancelled", "AbortError");
@@ -44,7 +45,7 @@ export function downloadBlob(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 export function pdfFilename(doc: BusinessDocument) {
-  return `JPGlass_${doc.kind === "invoice" ? "Invoice" : "Quotation"}_${doc.data.number.replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`;
+  return documentPDFFilename(doc.kind, doc.data);
 }
 export function PDFPreview({
   doc,

@@ -5,6 +5,7 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import { prepareDocument } from "./layout";
 import { InvoicePDF } from "./invoice";
 import { QuotationPDF } from "./quotation";
+import { documentPDFFilename } from "./filename";
 import type { InvoiceData, QuotationData, BusinessSettings } from "./types";
 /** Server-only. Call after authorization, loading an immutable document/business snapshot. */
 export async function generatePDF(
@@ -28,10 +29,9 @@ export async function generatePDF(
       <QuotationPDF {...props} />
     ),
   );
-  const number = data.number.replace(/[^a-zA-Z0-9_-]/g, "_");
   return {
     buffer,
-    filename: `JPGlass_${kind === "invoice" ? "Invoice" : "Quotation"}_${number}.pdf`,
+    filename: documentPDFFilename(kind, data),
     contentType: "application/pdf" as const,
   };
 }

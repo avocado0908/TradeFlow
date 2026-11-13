@@ -96,11 +96,19 @@ test("both templates render valid PDFs and sanitize filenames", async () => {
   for (const kind of ["invoice", "quotation"] as const) {
     const r = await generatePDF(
       kind,
-      { ...base, number: "../TEST" },
+      {
+        ...base,
+        number: "../TEST",
+        siteAddress: "1/25 Example Street, Auckland",
+      },
       referenceBusiness,
     );
     assert.equal(r.buffer.subarray(0, 4).toString(), "%PDF");
     assert.ok(!r.filename.includes("/"));
+    assert.equal(
+      r.filename,
+      `JPGlass_${kind === "invoice" ? "Invoice" : "Quotation"}_TEST_1_25_Example_Street_Auckland.pdf`,
+    );
     assert.ok(r.buffer.length > 10000);
   }
 });
