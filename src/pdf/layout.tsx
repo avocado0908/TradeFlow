@@ -417,27 +417,6 @@ export function BusinessDocument({
             </View>
           </View>
         ))}
-        {Array.from({ length: Math.max(0, 4 - data.items.length) }, (_, i) => (
-          <View
-            key={`blank-${i}`}
-            style={[
-              s.row,
-              {
-                backgroundColor: (data.items.length + i) % 2 ? pale : "#FFFFFF",
-              },
-            ]}
-            wrap={false}
-          >
-            {[s.desc, s.qty, s.rate, s.amount].map((style, j) => (
-              <Text
-                key={j}
-                style={[s.tableCell, style, { paddingVertical: 8 }]}
-              >
-                {j === 0 ? " " : ""}
-              </Text>
-            ))}
-          </View>
-        ))}
         <View
           style={s.summary}
           wrap={false}
