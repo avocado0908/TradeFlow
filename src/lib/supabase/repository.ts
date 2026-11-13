@@ -24,7 +24,10 @@ const document = z.object({
     z.object({
       id: z.string(),
       date: z.string(),
-      amountCents: z.number().int().positive(),
+      amountCents: z.number().int().nonnegative(),
+      originalAmountCents: z.number().int().positive().optional(),
+      undoneAt: z.iso.datetime({ offset: true }).optional(),
+      reversesPaymentId: z.string().min(1).max(100).optional(),
       reference: z.string(),
     }),
   ),
