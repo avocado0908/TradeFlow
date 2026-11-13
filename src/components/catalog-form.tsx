@@ -137,7 +137,7 @@ export function CatalogForm({
           </select>
         </label>
         <label className="field">
-          Base unit price (NZD)
+          Base unit price (NZD, incl. GST)
           <div className="money-input">
             <span>$</span>
             <input
@@ -209,8 +209,8 @@ export function CatalogForm({
           Add option group
         </Button>
         <p className="input-hint">
-          Prices are per unit. One group may set the base unit price; other
-          groups can add extra charges. Blank prices use the base price or add
+          All prices include GST and are per unit. One group may set the base
+          unit price; other groups can add extra charges. Blank prices use the base price or add
           no extra charge. Prices can still be adjusted for each project.
         </p>
       </section>
@@ -327,8 +327,8 @@ function OptionGroupEditor({
             </label>
             <label className="field">
               {group?.pricing === "base"
-                ? "Unit price (NZD)"
-                : "Extra / unit (NZD)"}
+                ? "Unit price (NZD, incl. GST)"
+                : "Extra / unit (NZD, incl. GST)"}
               <div className="money-input">
                 <span>$</span>
                 <input

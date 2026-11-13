@@ -83,7 +83,7 @@ function formValues(doc?: BusinessDocument): EditorValues {
             )
           : "0",
       })) || [],
-    pricingMode: d?.pricingMode || "exclusive",
+    pricingMode: d?.pricingMode || "inclusive",
     gstRate: String(d?.gstRate ?? 15),
     discountType: d?.discount?.type || "none",
     discountValue: d?.discount
@@ -685,6 +685,10 @@ function EditorForm({
                   <option value="inclusive">GST inclusive</option>
                   <option value="exempt">GST exempt</option>
                 </select>
+                <small className="input-hint">
+                  Saved service and item prices include GST. Use GST inclusive
+                  to keep GST within those prices.
+                </small>
               </label>
               <label className="field">
                 GST rate (%)

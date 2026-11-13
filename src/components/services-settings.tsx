@@ -92,8 +92,8 @@ export function ServicesSettings() {
               <span className="count-badge">{workspace.catalog.length}</span>
             </h2>
             <p>
-              Set default quantities, units and prices. Adjust them for each
-              project.
+              Set default quantities, units and GST-inclusive prices. Adjust them
+              for each project.
             </p>
           </div>
           <Button
@@ -212,8 +212,9 @@ export function ServicesSettings() {
         ) : null}
       </section>
       <p className="catalog-note">
-        Prices use the GST setting on each document. Updating your catalogue
-        keeps existing document lines unchanged.
+        All service, item and option prices include GST. New quotations and
+        invoices default to GST inclusive. Updating your catalogue keeps existing
+        document lines unchanged.
       </p>
       <Sheet
         open={editing !== null}
