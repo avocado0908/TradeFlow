@@ -82,6 +82,12 @@ export function CatalogForm({
           ? [newGroup("Frame colour", true), newGroup("Glass")]
           : [newGroup("Colour", true), newGroup("Fitting")];
     definitions[0].pricing = "base";
+    if (type === "handrail") {
+      setValue("unit", "m", { shouldDirty: true });
+      definitions[1].pricing = "separate";
+      definitions[1].unit = "each";
+      definitions[1].quantity = "1";
+    }
     groups.replace(definitions);
     if (!getValues("description"))
       setValue(
@@ -313,8 +319,47 @@ function OptionGroupEditor({
           <select {...register(`${path}.pricing`)}>
             <option value="extra">{t("Add to base unit price")}</option>
             <option value="base">{t("Set base unit price")}</option>
+            <option value="separate">
+              {t("Separate item (own quantity)")}
+            </option>
           </select>
         </label>
+        {group?.pricing === "separate" ? (
+          <>
+            <label className="field">
+              {t("Additional item unit")}
+              <select
+                {...register(`${path}.unit`)}
+                defaultValue={group.unit || "each"}
+              >
+                <option value="each">{t("Each")}</option>
+                <option value="m">{t("Metres (m)")}</option>
+                <option value="m²">{t("Square metres (m²)")}</option>
+                <option value="job">{t("Job")}</option>
+                <option value="hr">{t("Hours (hr)")}</option>
+              </select>
+            </label>
+            <label className="field">
+              {t("Default quantity")}
+              <input
+                inputMode="decimal"
+                {...register(`${path}.quantity`)}
+                defaultValue={group.quantity || "1"}
+                aria-invalid={!!error?.quantity}
+              />
+              {error?.quantity && (
+                <small className="field-error">
+                  {t(error.quantity.message)}
+                </small>
+              )}
+            </label>
+            <p className="input-hint field-full">
+              {t(
+                "Billed on a separate line with its own quantity. For example, handrail metres plus fittings charged each.",
+              )}
+            </p>
+          </>
+        ) : null}
       </div>
       <label className="option-required">
         <input type="checkbox" {...register(`${path}.required`)} />
@@ -338,7 +383,7 @@ function OptionGroupEditor({
               ) : null}
             </label>
             <label className="field">
-              {group?.pricing === "base"
+              {group?.pricing !== "extra"
                 ? t("Unit price (NZD, excl. GST)")
                 : t("Extra / unit (NZD, excl. GST)")}
               <div className="money-input">

@@ -24,6 +24,10 @@ const dollars = z
   .refine((v) => Number(v) <= 100000000, "Amount is too large.");
 export const itemFormSchema = z
   .object({
+    lineId: z.string().min(1).max(200).optional(),
+    parentLineId: z.string().min(1).max(200).optional(),
+    addonGroupId: z.string().min(1).max(100).optional(),
+    addonChoiceId: z.string().min(1).max(100).optional(),
     catalogId: z.string().optional(),
     optionSelections: optionSelectionsSchema.optional(),
     description: z
@@ -161,6 +165,10 @@ function toDiscount(type: string, value: string): Discount | undefined {
 }
 export function itemFromForm(item: ItemValues) {
   return {
+    lineId: item.lineId,
+    parentLineId: item.parentLineId,
+    addonGroupId: item.addonGroupId,
+    addonChoiceId: item.addonChoiceId,
     description: item.description,
     catalogId: item.catalogId,
     optionSelections: item.optionSelections?.map((option) => ({ ...option })),
@@ -239,6 +247,10 @@ export const pdfRequestSchema = z.object({
     items: z
       .array(
         z.object({
+          lineId: z.string().min(1).max(200).optional(),
+          parentLineId: z.string().min(1).max(200).optional(),
+          addonGroupId: z.string().min(1).max(100).optional(),
+          addonChoiceId: z.string().min(1).max(100).optional(),
           description: z.string().min(1).max(1200),
           catalogId: z.string().optional(),
           optionSelections: optionSelectionsSchema.optional(),

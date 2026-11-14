@@ -3,6 +3,11 @@ import { Decimal } from "decimal.js";
 
 const name = z.string().trim().min(1, "Enter a name.").max(80);
 const id = z.string().min(1).max(100);
+export const optionQuantitySchema = z
+  .string()
+  .trim()
+  .regex(/^\d+(\.\d{1,6})?$/, "Enter a valid quantity.")
+  .refine((value) => Number.isFinite(Number(value)) && Number(value) > 0, "Enter a quantity above zero.");
 export const optionPriceSchema = z.union([
   z
     .string()
@@ -16,7 +21,9 @@ export const optionGroupSchema = z
     id,
     name,
     required: z.boolean(),
-    pricing: z.enum(["base", "extra"]),
+    pricing: z.enum(["base", "extra", "separate"]),
+    unit: z.enum(["m", "m²", "each", "job", "hr"]).optional(),
+    quantity: optionQuantitySchema.optional(),
     defaultChoiceId: z.string().max(100),
     choices: z
       .array(z.object({ id, name, price: optionPriceSchema }))
@@ -79,8 +86,35 @@ export const optionGroupsSchema = z
           "Only one group can set the base unit price. Use extra charges for other groups.",
       });
   });
+export const optionSelectionSchema = z
+  .object({
+    groupId: id,
+    choiceId: id,
+    name,
+    value: name,
+    pricing: z.literal("separate").optional(),
+    quantity: optionQuantitySchema.optional(),
+    unit: z.string().max(12).optional(),
+    unitPrice: optionPriceSchema.optional(),
+  })
+  .superRefine((option, ctx) => {
+    if (option.pricing === "separate") {
+      if (!option.quantity)
+        ctx.addIssue({
+          code: "custom",
+          path: ["quantity"],
+          message: "Enter a quantity above zero.",
+        });
+      if (option.unitPrice === undefined || option.unitPrice === "")
+        ctx.addIssue({
+          code: "custom",
+          path: ["unitPrice"],
+          message: "Enter a price for this additional item.",
+        });
+    }
+  });
 export const optionSelectionsSchema = z
-  .array(z.object({ groupId: id, choiceId: id, name, value: name }))
+  .array(optionSelectionSchema)
   .max(12)
   .refine(
     (options) =>
@@ -90,21 +124,31 @@ export const optionSelectionsSchema = z
 export type OptionGroup = z.infer<typeof optionGroupSchema>;
 export type OptionSelection = z.infer<typeof optionSelectionsSchema>[number];
 
+export function choiceSelection(
+  group: OptionGroup,
+  choiceId: string,
+): OptionSelection | undefined {
+  const choice = group.choices.find((choice) => choice.id === choiceId);
+  if (!choice) return undefined;
+  return {
+    groupId: group.id,
+    choiceId: choice.id,
+    name: group.name,
+    value: choice.name,
+    ...(group.pricing === "separate"
+      ? {
+          pricing: "separate" as const,
+          quantity: group.quantity || "1",
+          unit: group.unit || "each",
+          unitPrice: choice.price,
+        }
+      : {}),
+  };
+}
 export function defaultSelections(groups: OptionGroup[]): OptionSelection[] {
   return groups.flatMap((group) => {
-    const choice = group.choices.find(
-      (choice) => choice.id === group.defaultChoiceId,
-    );
-    return choice
-      ? [
-          {
-            groupId: group.id,
-            choiceId: choice.id,
-            name: group.name,
-            value: choice.name,
-          },
-        ]
-      : [];
+    const selection = choiceSelection(group, group.defaultChoiceId);
+    return selection ? [selection] : [];
   });
 }
 export function configuredPrice(
@@ -116,6 +160,8 @@ export function configuredPrice(
   let extra = new Decimal(0);
   for (const group of groups) {
     const selected = selections.find((option) => option.groupId === group.id);
+    if (group.pricing === "separate" || selected?.pricing === "separate")
+      continue;
     const choice = group.choices.find(
       (choice) => choice.id === selected?.choiceId,
     );

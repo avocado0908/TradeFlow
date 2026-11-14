@@ -1,6 +1,10 @@
 import type { OptionSelection } from "../lib/item-options";
 export type Discount = { type: "percentage" | "fixed"; value: number };
 export interface LineItem {
+  lineId?: string;
+  parentLineId?: string;
+  addonGroupId?: string;
+  addonChoiceId?: string;
   catalogId?: string;
   optionSelections?: OptionSelection[];
   description: string;

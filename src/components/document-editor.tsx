@@ -53,6 +53,7 @@ import { CustomerForm } from "./customer-form";
 import { ItemEditor } from "./item-editor";
 import { PDFPreview } from "./pdf-preview";
 import { installationFromFields } from "@/lib/installations";
+import { removeItemGroup, replaceItemGroup } from "@/lib/additional-items";
 function formValues(doc?: BusinessDocument): EditorValues {
   const d = doc?.data;
   return {
@@ -69,6 +70,10 @@ function formValues(doc?: BusinessDocument): EditorValues {
     projectTitle: d?.projectTitle || "",
     items:
       d?.items.map((item) => ({
+        lineId: item.lineId,
+        parentLineId: item.parentLineId,
+        addonGroupId: item.addonGroupId,
+        addonChoiceId: item.addonChoiceId,
         description: item.description,
         catalogId: item.catalogId,
         optionSelections: item.optionSelections?.map((option) => ({
@@ -689,11 +694,10 @@ function EditorForm({
                               v0: item.description,
                             })}
                             onClick={() =>
-                              setValue(
-                                "items",
-                                items.filter((_, index) => index !== i),
-                                { shouldDirty: true, shouldValidate: true },
-                              )
+                              setValue("items", removeItemGroup(items, i), {
+                                shouldDirty: true,
+                                shouldValidate: true,
+                              })
                             }
                           >
                             <Trash2 size={13} />
@@ -1096,13 +1100,23 @@ function EditorForm({
           <ItemEditor
             key={itemEdit}
             item={itemEdit >= 0 ? items[itemEdit] : undefined}
+            relatedItems={
+              itemEdit >= 0 && items[itemEdit].lineId
+                ? items.filter(
+                    (line) => line.parentLineId === items[itemEdit].lineId,
+                  )
+                : []
+            }
             onCancel={() => setItemEdit(null)}
             onSave={(item) => {
               setValue(
                 "items",
-                itemEdit >= 0
-                  ? items.map((old, i) => (i === itemEdit ? item : old))
-                  : [...items, item],
+                replaceItemGroup(
+                  items,
+                  itemEdit,
+                  item,
+                  item.lineId || crypto.randomUUID(),
+                ),
                 { shouldDirty: true, shouldValidate: true },
               );
               setItemEdit(null);

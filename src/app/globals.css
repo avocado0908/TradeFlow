@@ -5136,3 +5136,11 @@ html[data-theme="dark"] .status-unpaid { color: #e6ba87; }
   .calendar-project-payment .status-badge { font-size: 9px; }
   .installation-actions .button { flex: 1; }
 }
+
+.additional-item-fields {
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 10px;
+}

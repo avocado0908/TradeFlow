@@ -11,7 +11,15 @@ import {
 import { calculate, currency } from "@/pdf/calculate";
 import { today } from "@/lib/model";
 import { catalogItem, catalogOptionGroups } from "@/lib/catalog";
-import { configuredPrice, type OptionSelection } from "@/lib/item-options";
+import {
+  choiceSelection,
+  configuredPrice,
+  type OptionSelection,
+} from "@/lib/item-options";
+import {
+  expandAdditionalItems,
+  restoreAddonSelections,
+} from "@/lib/additional-items";
 import { itemDescription } from "@/lib/item-description";
 import { useWorkspace } from "./workspace-provider";
 import Link from "next/link";
@@ -28,20 +36,24 @@ export const blankItem: ItemValues = {
 };
 export function ItemEditor({
   item,
+  relatedItems = [],
   onSave,
   onCancel,
 }: {
   item?: ItemValues;
+  relatedItems?: ItemValues[];
   onSave: (item: ItemValues) => void;
   onCancel: () => void;
 }) {
   const { t } = useTranslation();
   const { workspace } = useWorkspace();
-  const initialService = item?.catalogId
-    ? workspace.catalog.find((entry) => entry.id === item.catalogId)
-    : workspace.catalog.find(
-        (entry) => entry.description === item?.description,
-      );
+  const initialService = item?.parentLineId
+    ? undefined
+    : item?.catalogId
+      ? workspace.catalog.find((entry) => entry.id === item.catalogId)
+      : workspace.catalog.find(
+          (entry) => entry.description === item?.description,
+        );
   const initialGroups = initialService
     ? catalogOptionGroups(initialService)
     : [];
@@ -72,24 +84,31 @@ export function ItemEditor({
   } = useForm<ItemValues>({
     resolver: zodResolver(itemFormSchema),
     defaultValues: item
-      ? { ...item, optionSelections: item.optionSelections ?? legacySelections }
+      ? restoreAddonSelections(
+          {
+            ...item,
+            optionSelections: item.optionSelections ?? legacySelections,
+          },
+          relatedItems,
+        )
       : blankItem,
   });
   const values = useWatch({ control });
-  const selectedService = values.catalogId
-    ? workspace.catalog.find((entry) => entry.id === values.catalogId)
-    : workspace.catalog.find(
-        (entry) => entry.description === values.description,
-      );
+  const selectedService = item?.parentLineId
+    ? undefined
+    : values.catalogId
+      ? workspace.catalog.find((entry) => entry.id === values.catalogId)
+      : workspace.catalog.find(
+          (entry) => entry.description === values.description,
+        );
   const groups = selectedService ? catalogOptionGroups(selectedService) : [];
   const selections = (values.optionSelections ?? []) as OptionSelection[];
   function chooseOption(groupId: string, choiceId: string) {
     const group = groups.find((group) => group.id === groupId);
     if (!group || !selectedService) return;
-    const choice = group.choices.find((choice) => choice.id === choiceId);
+    const choice = choiceSelection(group, choiceId);
     const next = selections.filter((option) => option.groupId !== groupId);
-    if (choice)
-      next.push({ groupId, choiceId, name: group.name, value: choice.name });
+    if (choice) next.push(choice);
     next.sort((a, b) => {
       const ai = groups.findIndex((group) => group.id === a.groupId);
       const bi = groups.findIndex((group) => group.id === b.groupId);
@@ -100,11 +119,12 @@ export function ItemEditor({
       shouldValidate: true,
     });
     setValue("colour", "", { shouldDirty: true });
-    setValue(
-      "unitPrice",
-      configuredPrice(selectedService.unitPrice, groups, next),
-      { shouldDirty: true, shouldValidate: true },
-    );
+    if (group.pricing !== "separate")
+      setValue(
+        "unitPrice",
+        configuredPrice(selectedService.unitPrice, groups, next),
+        { shouldDirty: true, shouldValidate: true },
+      );
     clearErrors("optionSelections");
   }
   let total = 0;
@@ -116,7 +136,11 @@ export function ItemEditor({
         date: today(),
         customer: { name: t("Preview") },
         pricingMode: "exempt",
-        items: [itemFromForm(parsed.data)],
+        items: expandAdditionalItems(
+          parsed.data,
+          parsed.data.lineId || "preview",
+          relatedItems,
+        ).map(itemFromForm),
       }).totalCents;
   } catch {}
   return (
@@ -154,82 +178,167 @@ export function ItemEditor({
           <small className="field-error">{t(errors.description.message)}</small>
         ) : null}
       </label>
-      <div>
-        <p className="field-label">{t("SAVED SERVICES & ITEMS")}</p>
-        <div className="service-suggestions">
-          {workspace.catalog.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              onClick={() => {
-                const defaults = catalogItem(entry);
-                for (const key of Object.keys(
-                  defaults,
-                ) as (keyof ItemValues)[]) {
-                  setValue(key, defaults[key], {
-                    shouldDirty: true,
-                    shouldValidate: true,
-                  });
-                }
-              }}
-            >
-              {(
-                values.catalogId
-                  ? values.catalogId === entry.id
-                  : values.description === entry.description
-              ) ? (
-                <Check size={12} />
-              ) : (
-                <Plus size={12} />
-              )}{" "}
-              {itemDescription(entry)}
-            </button>
-          ))}
-        </div>
-      </div>
-      <p className="input-hint">
-        {t("Choose an entry to fill its defaults.")}{" "}
-        <Link href="/settings/services">{t("Manage services & items")}</Link>
-      </p>
+      {!item?.parentLineId ? (
+        <>
+          <div>
+            <p className="field-label">{t("SAVED SERVICES & ITEMS")}</p>
+            <div className="service-suggestions">
+              {workspace.catalog.map((entry) => (
+                <button
+                  key={entry.id}
+                  type="button"
+                  onClick={() => {
+                    const defaults = catalogItem(entry);
+                    for (const key of Object.keys(
+                      defaults,
+                    ) as (keyof ItemValues)[]) {
+                      setValue(key, defaults[key], {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      });
+                    }
+                  }}
+                >
+                  {(
+                    values.catalogId
+                      ? values.catalogId === entry.id
+                      : values.description === entry.description
+                  ) ? (
+                    <Check size={12} />
+                  ) : (
+                    <Plus size={12} />
+                  )}{" "}
+                  {itemDescription(entry)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="input-hint">
+            {t("Choose an entry to fill its defaults.")}{" "}
+            <Link href="/settings/services">
+              {t("Manage services & items")}
+            </Link>
+          </p>
+        </>
+      ) : (
+        <p className="input-hint">
+          {t(
+            "This additional item has its own quantity and rate. Edit the main service to change its selected fitting.",
+          )}
+        </p>
+      )}
       <div className="form-grid">
         {groups.map((group) => {
+          const selectionIndex = selections.findIndex(
+            (option) => option.groupId === group.id,
+          );
           const selected = selections.find(
             (option) => option.groupId === group.id,
           );
           return (
-            <label className="field field-full" key={group.id}>
-              {group.name}{" "}
-              <span className="optional-label">
-                {group.required ? t("Required") : t("Optional")}
-              </span>
-              <select
-                value={selected?.choiceId ?? ""}
-                onChange={(event) => chooseOption(group.id, event.target.value)}
-                aria-invalid={!!errors.optionSelections}
-              >
-                <option value="">
-                  {t("Choose ")}
-                  {group.name.toLowerCase()}
-                </option>
-                {selected &&
-                !group.choices.some(
-                  (choice) => choice.id === selected.choiceId,
-                ) ? (
-                  <option value={selected.choiceId}>
-                    {selected.value}
-                    {t(" (previously selected)")}
+            <div className="field-full additional-option" key={group.id}>
+              <label className="field">
+                {group.name}{" "}
+                <span className="optional-label">
+                  {group.required ? t("Required") : t("Optional")}
+                </span>
+                <select
+                  value={selected?.choiceId ?? ""}
+                  onChange={(event) =>
+                    chooseOption(group.id, event.target.value)
+                  }
+                  aria-invalid={!!errors.optionSelections}
+                >
+                  <option value="">
+                    {t("Choose ")}
+                    {group.name.toLowerCase()}
                   </option>
-                ) : null}
-                {group.choices.map((choice) => (
-                  <option key={choice.id} value={choice.id}>
-                    {choice.name}
-                    {choice.price !== ""
-                      ? ` — ${group.pricing === "extra" ? "+" : ""}${currency(Number(choice.price) * 100)} / unit`
-                      : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
+                  {selected &&
+                  !group.choices.some(
+                    (choice) => choice.id === selected.choiceId,
+                  ) ? (
+                    <option value={selected.choiceId}>
+                      {selected.value}
+                      {t(" (previously selected)")}
+                    </option>
+                  ) : null}
+                  {group.choices.map((choice) => (
+                    <option key={choice.id} value={choice.id}>
+                      {choice.name}
+                      {choice.price !== ""
+                        ? ` — ${group.pricing === "extra" ? "+" : ""}${currency(Number(choice.price) * 100)} / ${group.pricing === "separate" ? group.unit || "each" : "unit"}`
+                        : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {selected?.pricing === "separate" ? (
+                <div className="form-grid additional-item-fields">
+                  <label className="field">
+                    {group.name} — {t("Quantity")}
+                    <input
+                      inputMode="decimal"
+                      value={selected.quantity || ""}
+                      onChange={(event) =>
+                        setValue(
+                          `optionSelections.${selectionIndex}.quantity`,
+                          event.target.value,
+                          { shouldDirty: true, shouldValidate: true },
+                        )
+                      }
+                      aria-invalid={
+                        !!errors.optionSelections?.[selectionIndex]?.quantity
+                      }
+                    />
+                    {errors.optionSelections?.[selectionIndex]?.quantity && (
+                      <small className="field-error">
+                        {t(
+                          errors.optionSelections[selectionIndex]?.quantity
+                            ?.message,
+                        )}
+                      </small>
+                    )}
+                  </label>
+                  <label className="field">
+                    {t("Unit")}
+                    <input readOnly value={selected.unit || "each"} />
+                  </label>
+                  <label className="field field-full">
+                    {t("Unit price (NZD)")}
+                    <div className="money-input">
+                      <span>$</span>
+                      <input
+                        inputMode="decimal"
+                        value={selected.unitPrice ?? ""}
+                        onChange={(event) =>
+                          setValue(
+                            `optionSelections.${selectionIndex}.unitPrice`,
+                            event.target.value,
+                            { shouldDirty: true, shouldValidate: true },
+                          )
+                        }
+                        aria-invalid={
+                          !!errors.optionSelections?.[selectionIndex]?.unitPrice
+                        }
+                      />
+                    </div>
+                    {errors.optionSelections?.[selectionIndex]?.unitPrice && (
+                      <small className="field-error">
+                        {t(
+                          errors.optionSelections[selectionIndex]?.unitPrice
+                            ?.message,
+                        )}
+                      </small>
+                    )}
+                  </label>
+                  <p className="input-hint field-full">
+                    {t(
+                      "This quantity is independent of the main service. It will appear as a separate line on the document.",
+                    )}
+                  </p>
+                </div>
+              ) : null}
+            </div>
           );
         })}
         {selections
@@ -250,7 +359,7 @@ export function ItemEditor({
             )}
           </p>
         ) : null}
-        {!groups.length && !selections.length ? (
+        {!item?.parentLineId && !groups.length && !selections.length ? (
           <label className="field field-full">
             {t("Colour ")}
             <span className="optional-label">{t("Optional")}</span>
@@ -334,7 +443,11 @@ export function ItemEditor({
       </div>
       <div className="item-preview-total">
         <span>
-          {t("Line total ")}
+          {t(
+            selections.some((option) => option.pricing === "separate")
+              ? "Total including additional items"
+              : "Line total ",
+          )}
           <small>{t("Before document discount & GST")}</small>
         </span>
         <strong>{currency(total)}</strong>

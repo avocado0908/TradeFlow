@@ -720,5 +720,13 @@
   "All service, item and option prices exclude GST. New quotations and invoices default to GST exclusive. Updating your catalogue keeps existing document lines unchanged.": "所有服务、材料及选项价格均不含 GST。新报价单与发票默认采用未含 GST 计价。更新项目库不会更改现有单据明细。",
   "All prices exclude GST and are per unit. One group may set the base unit price; other groups can add extra charges. Blank prices use the base price or add no extra charge. Prices can still be adjusted for each project.": "所有价格均为未含 GST 单价。可由一个选项组设置基础单价，其他组选项叠加费用。价格留空时使用基础价格或不加收费用。每个项目仍可单独调整。",
   "Saved service and item prices exclude GST. Use GST exclusive to add GST to those prices.": "已保存的服务与材料价格不包含 GST。请选择“未含 GST”，在这些价格上加收 GST。",
-  "Invoice amount": "发票金额"
+  "Invoice amount": "发票金额",
+  "Separate item (own quantity)": "独立项目（单独数量）",
+  "Additional item unit": "附加项目单位",
+  "Billed on a separate line with its own quantity. For example, handrail metres plus fittings charged each.": "按单独数量列为独立项目。例如，扶手按米计算，配件按个计算。",
+  "This additional item has its own quantity and rate. Edit the main service to change its selected fitting.": "此附加项目有独立的数量和单价。如需更换配件类型，请编辑主服务。",
+  "This quantity is independent of the main service. It will appear as a separate line on the document.": "此数量独立于主服务，将在单据中单独列出。",
+  "Total including additional items": "含附加项目的合计",
+  "Enter a quantity above zero.": "请输入大于零的数量。",
+  "Enter a price for this additional item.": "请输入此附加项目的价格。"
 }

@@ -1,12 +1,14 @@
 export function itemDescription(item: {
   description: string;
   colour?: string;
-  optionSelections?: { name: string; value: string }[];
+  optionSelections?: { name: string; value: string; pricing?: "separate" }[];
 }) {
-  if (item.optionSelections?.length) {
-    const options = item.optionSelections.map((option) =>
-      item.optionSelections?.length === 1 &&
-      option.name.toLowerCase() === "colour"
+  const inlineOptions =
+    item.optionSelections?.filter((option) => option.pricing !== "separate") ||
+    [];
+  if (inlineOptions.length) {
+    const options = inlineOptions.map((option) =>
+      inlineOptions.length === 1 && option.name.toLowerCase() === "colour"
         ? option.value
         : `${option.name}: ${option.value}`,
     );
