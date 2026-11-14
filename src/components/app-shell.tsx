@@ -22,6 +22,7 @@ import {
   MonitorSmartphone,
   Cloud,
   RefreshCw,
+  CalendarDays,
 } from "lucide-react";
 import { Sheet } from "@/components/ui/sheet";
 import { useWorkspace } from "./workspace-provider";
@@ -51,6 +52,12 @@ const nav = [
     mobile: "Customers",
     href: "/customers",
     icon: UsersRound,
+  },
+  {
+    label: "Calendar",
+    mobile: "Calendar",
+    href: "/calendar",
+    icon: CalendarDays,
   },
   { label: "Settings", mobile: "Settings", href: "/settings", icon: Settings2 },
 ];
@@ -312,7 +319,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         <button
           className={cn(
             "bottom-link",
-            (active("/customers") || active("/settings")) && "active",
+            (active("/customers") ||
+              active("/settings") ||
+              active("/calendar")) &&
+              "active",
           )}
           onClick={() => setMore(true)}
         >

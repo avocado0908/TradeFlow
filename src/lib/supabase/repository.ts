@@ -4,6 +4,7 @@ import { pdfRequestSchema } from "@/lib/validation";
 import { catalogSchema } from "@/lib/catalog";
 import { calculate } from "@/pdf/calculate";
 import type { Workspace, Kind } from "@/lib/model";
+import { installationSchema } from "@/lib/installations";
 const customer = z.object({
   id: z.string().min(1),
   name: z.string().trim().max(100),
@@ -33,8 +34,10 @@ const document = z.object({
   ),
   createdAt: z.string(),
   sourceQuotationId: z.string().optional(),
+  installation: installationSchema.nullish(),
 });
 const schema = z.object({
+  installationScheduling: z.boolean().optional(),
   capabilities: z
     .object({
       undoPayments: z.boolean(),
@@ -57,6 +60,7 @@ const schema = z.object({
   }),
 });
 export interface CloudSnapshot {
+  installationScheduling?: boolean;
   capabilities?: { undoPayments: boolean; undoPaymentToZero?: boolean };
   revision: number;
   role: "admin" | "staff";
@@ -98,8 +102,19 @@ export async function saveCloudWorkspace(
   const needsReversalSupport = workspace.documents.some((doc) =>
     doc.payments.some((payment) => payment.reversesPaymentId),
   );
-  if (needsZeroPaymentSupport || needsReversalSupport) {
+  const needsInstallationSupport = workspace.documents.some(
+    (doc) => doc.installation,
+  );
+  if (
+    needsZeroPaymentSupport ||
+    needsReversalSupport ||
+    needsInstallationSupport
+  ) {
     const snapshot = await loadCloudWorkspace(client);
+    if (needsInstallationSupport && !snapshot.installationScheduling)
+      throw new Error(
+        "Installation scheduling needs a database update. Run 202611140002_installation_calendar.sql in Supabase SQL Editor, then refresh. No changes were saved.",
+      );
     if (
       (needsZeroPaymentSupport && !snapshot.capabilities?.undoPaymentToZero) ||
       (needsReversalSupport && !snapshot.capabilities?.undoPayments)

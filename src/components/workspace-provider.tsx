@@ -30,6 +30,7 @@ import {
   type CloudSnapshot,
 } from "@/lib/supabase/repository";
 import { CloudSignIn } from "./cloud-sign-in";
+import { installationSchema } from "@/lib/installations";
 const STORAGE_KEY = "jpglass-manager-workspace-v1";
 const configured = Boolean(
   process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -67,7 +68,10 @@ function readLocalWorkspace() {
     !parsed.counters
   )
     throw new Error("Unrecognised saved workspace");
-  parsed.documents.forEach((d) => calculate(d.data));
+  parsed.documents.forEach((d) => {
+    calculate(d.data);
+    if (d.installation) installationSchema.parse(d.installation);
+  });
   parsed.catalog = loadCatalog(parsed.catalog);
   return parsed;
 }

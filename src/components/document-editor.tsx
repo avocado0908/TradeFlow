@@ -52,10 +52,13 @@ import { Sheet } from "./ui/sheet";
 import { CustomerForm } from "./customer-form";
 import { ItemEditor } from "./item-editor";
 import { PDFPreview } from "./pdf-preview";
+import { installationFromFields } from "@/lib/installations";
 function formValues(doc?: BusinessDocument): EditorValues {
   const d = doc?.data;
   return {
     customerName: d?.customer.name || "",
+    installationDate: doc?.installation?.date || "",
+    installationTime: doc?.installation?.time || "",
     company: d?.customer.company || "",
     email: d?.customer.email || "",
     phone: d?.customer.phone || "",
@@ -300,6 +303,7 @@ function EditorForm({
       payments: existing?.payments || [],
       createdAt: existing?.createdAt || new Date().toISOString(),
       sourceQuotationId: existing?.sourceQuotationId,
+      installation: invoice ? installationFromFields(v) : undefined,
     };
   };
   const submit = handleSubmit(
@@ -556,6 +560,43 @@ function EditorForm({
                   </small>
                 ) : null}
               </label>
+              {invoice ? (
+                <>
+                  <label className="field">
+                    {t("Installation date")}{" "}
+                    <span className="optional-label">{t("Optional")}</span>
+                    <input
+                      type="date"
+                      {...register("installationDate")}
+                      aria-invalid={!!errors.installationDate}
+                    />
+                    {errors.installationDate && (
+                      <small className="field-error">
+                        {t(errors.installationDate.message)}
+                      </small>
+                    )}
+                  </label>
+                  <label className="field">
+                    {t("Installation time")}{" "}
+                    <span className="optional-label">{t("Optional")}</span>
+                    <input
+                      type="time"
+                      {...register("installationTime")}
+                      aria-invalid={!!errors.installationTime}
+                    />
+                    {errors.installationTime && (
+                      <small className="field-error">
+                        {t(errors.installationTime.message)}
+                      </small>
+                    )}
+                  </label>
+                  <p className="input-hint field-full">
+                    {t(
+                      "New Zealand time (Pacific/Auckland). Save the invoice to add it to the installation calendar.",
+                    )}
+                  </p>
+                </>
+              ) : null}
               <label className="field">
                 {invoice ? t("Reference") : t("Project reference")}{" "}
                 <span className="optional-label">{t("Optional")}</span>

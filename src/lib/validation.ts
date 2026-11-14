@@ -2,6 +2,7 @@ import { z } from "zod";
 import { Decimal } from "decimal.js";
 import type { Discount, DocumentData } from "@/pdf/types";
 import { optionSelectionsSchema } from "./item-options";
+import { installationFields } from "./installations";
 const decimal = (label: string, positive = false) =>
   z
     .string()
@@ -85,6 +86,7 @@ const date = z
 export const editorSchema = z
   .object({
     customerName: z.string().trim().max(100),
+    ...installationFields,
     company: z.string().max(100),
     email: z.union([z.email("Enter a valid email."), z.literal("")]),
     phone: z.string().max(40),
@@ -108,6 +110,12 @@ export const editorSchema = z
     paymentInstructions: z.string().max(4000),
   })
   .superRefine((v, ctx) => {
+    if (v.installationTime && !v.installationDate)
+      ctx.addIssue({
+        code: "custom",
+        path: ["installationDate"],
+        message: "Choose an installation date before adding a time.",
+      });
     if (Number(v.gstRate) > 100)
       ctx.addIssue({
         code: "custom",

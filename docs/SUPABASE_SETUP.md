@@ -171,3 +171,29 @@ in Supabase SQL Editor after your other pending migrations, or apply pending mig
 This allows blank customer names in customer records, quotations and invoices while preserving the 100-character limit.
 It updates the installed save function without replacing its payment or permission safeguards and can be re-run.
 Installation / site addresses remain required when editing quotations and invoices. PDFs leave missing customer details blank.
+
+## Accept a cancelled quotation
+
+Apply [`202611140001_accept_cancelled_quotations.sql`](../supabase/migrations/202611140001_accept_cancelled_quotations.sql)
+in Supabase SQL Editor after pending migrations, or use `supabase db push`.
+Open a cancelled quotation and choose **Mark as accepted** from its actions or **More** menu.
+The original number, prices, customer/business snapshots and any existing invoice link are preserved.
+An accepted quotation can be converted to an invoice; an existing linked invoice is opened rather than duplicated.
+Cancelled invoices remain protected from reopening. Device-local workspaces do not need this migration.
+
+## Installation calendar
+
+Apply [`202611140002_installation_calendar.sql`](../supabase/migrations/202611140002_installation_calendar.sql)
+after other pending migrations in Supabase SQL Editor, or use `supabase db push`.
+The migration adds invoice scheduling columns and updates the installed load/save functions while preserving
+their existing payment, status and snapshot rules. It can be run again safely.
+
+Set an optional installation date and time when creating an invoice, on its **Installation schedule** panel,
+or in **Send to customer**. Save the schedule before closing the send sheet. Times are New Zealand local time
+(Pacific/Auckland); a date without a time is shown as **Time not set**. Schedules can be adjusted on issued
+invoices without editing their financial snapshots. Missing schedule fields from older clients preserve
+existing bookings; an explicit null removes the booking.
+
+Open **Calendar** (under **More** on mobile) to select a day and view its invoices, customers, sites and current
+paid/partially-paid/unpaid status. Draft bookings are labelled as drafts. Cancelled invoices are excluded.
+Duplicating an invoice starts without a booking to avoid accidental duplicate installation entries.

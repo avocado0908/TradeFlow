@@ -1,5 +1,6 @@
 "use client";
 import { useTranslation } from "./language";
+import { InstallationForm } from "./installation-form";
 import { itemDescription } from "@/lib/item-description";
 import { recordHref, customerHref } from "@/lib/paths";
 import Link from "next/link";
@@ -209,6 +210,12 @@ function EmailSheet({
       description={t("A professional document, ready to share.")}
     >
       <div className="form-stack">
+        {doc.kind === "invoice" ? (
+          <section className="installation-send">
+            <h3>{t("Installation schedule")}</h3>
+            <InstallationForm doc={doc} />
+          </section>
+        ) : null}
         <label className="field">
           {t("Recipient email")}
           <input
@@ -341,6 +348,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
   const duplicate = async () => {
     const copy = {
       ...doc,
+      installation: null,
       id: crypto.randomUUID(),
       status: "draft" as const,
       business: { ...workspace.business },
@@ -488,6 +496,26 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
       </div>
       <div className="document-detail-layout">
         <div className="detail-main">
+          {invoice ? (
+            <section className="panel installation-panel">
+              <div className="panel-heading">
+                <div>
+                  <h2>{t("Installation schedule")}</h2>
+                  <p>
+                    {t(
+                      "Plan this project and track its payment in the calendar.",
+                    )}
+                  </p>
+                </div>
+              </div>
+              <div className="installation-panel-body">
+                <InstallationForm
+                  key={JSON.stringify(doc.installation)}
+                  doc={doc}
+                />
+              </div>
+            </section>
+          ) : null}
           <section className="panel document-overview">
             <div className="detail-customer">
               <span className="detail-customer-icon">
@@ -797,7 +825,8 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
                   </Button>
                 </>
               ) : null}
-              {!invoice && doc.status === "sent" ? (
+              {!invoice &&
+              (doc.status === "sent" || doc.status === "cancelled") ? (
                 <>
                   <div className="action-divider" />
                   <Button
@@ -808,13 +837,15 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
                     <Check size={16} />
                     {t("Mark as accepted")}
                   </Button>
-                  <Button
-                    variant="ghost"
-                    disabled={saving}
-                    onClick={() => changeStatus("rejected")}
-                  >
-                    {t("Mark as rejected")}
-                  </Button>
+                  {doc.status === "sent" ? (
+                    <Button
+                      variant="ghost"
+                      disabled={saving}
+                      onClick={() => changeStatus("rejected")}
+                    >
+                      {t("Mark as rejected")}
+                    </Button>
+                  ) : null}
                 </>
               ) : null}
               {!invoice && doc.status === "accepted" ? (
@@ -924,6 +955,13 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
             >
               <Clock3 size={18} />
               {t("Payment history")}
+              <ChevronRight size={16} />
+            </button>
+          ) : null}
+          {!invoice && doc.status === "cancelled" ? (
+            <button disabled={saving} onClick={() => changeStatus("accepted")}>
+              <Check size={18} />
+              {t("Mark as accepted")}
               <ChevronRight size={16} />
             </button>
           ) : null}

@@ -1,6 +1,7 @@
 import type { BusinessSettings, InvoiceData, QuotationData } from "@/pdf/types";
 import { calculate } from "@/pdf/calculate";
 import type { CatalogEntry } from "./catalog";
+import type { Installation } from "./installations";
 export type Kind = "invoice" | "quotation";
 export type Status = "draft" | "sent" | "accepted" | "rejected" | "cancelled";
 export interface Customer {
@@ -31,6 +32,8 @@ export interface BusinessDocument {
   payments: Payment[];
   createdAt: string;
   sourceQuotationId?: string;
+  /** Scheduling metadata; independent of the issued financial snapshot. */
+  installation?: Installation | null;
 }
 export interface Workspace {
   version: 1;
