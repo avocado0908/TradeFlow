@@ -36,7 +36,7 @@ exported PDF documents retain their original content. Switching languages preser
 On mobile, **Doc** opens a menu for Quotations and Invoices, and **Calendar** sits beside **Create**.
 New quotations and invoices default to GST-exclusive pricing; catalogue prices exclude GST. Existing saved documents retain their pricing setting.
 
-**Calendar** shows invoice installation bookings with customer/site details and live payment balances.
+**Calendar** shows invoice installation bookings with customer/site details, invoice totals and live payment status.
 Add an optional installation date and time in the invoice editor, invoice details or Send to customer sheet.
 Schedules use New Zealand local time and can be changed after issue without editing invoice prices.
 Shared workspaces require the installation-calendar migration in [Supabase setup](docs/SUPABASE_SETUP.md).

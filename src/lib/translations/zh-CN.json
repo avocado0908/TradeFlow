@@ -719,5 +719,6 @@
   "Set default quantities, units and GST-exclusive prices. Adjust them for each project.": "设置默认数量、单位及未含 GST 价格，并可按项目调整。",
   "All service, item and option prices exclude GST. New quotations and invoices default to GST exclusive. Updating your catalogue keeps existing document lines unchanged.": "所有服务、材料及选项价格均不含 GST。新报价单与发票默认采用未含 GST 计价。更新项目库不会更改现有单据明细。",
   "All prices exclude GST and are per unit. One group may set the base unit price; other groups can add extra charges. Blank prices use the base price or add no extra charge. Prices can still be adjusted for each project.": "所有价格均为未含 GST 单价。可由一个选项组设置基础单价，其他组选项叠加费用。价格留空时使用基础价格或不加收费用。每个项目仍可单独调整。",
-  "Saved service and item prices exclude GST. Use GST exclusive to add GST to those prices.": "已保存的服务与材料价格不包含 GST。请选择“未含 GST”，在这些价格上加收 GST。"
+  "Saved service and item prices exclude GST. Use GST exclusive to add GST to those prices.": "已保存的服务与材料价格不包含 GST。请选择“未含 GST”，在这些价格上加收 GST。",
+  "Invoice amount": "发票金额"
 }

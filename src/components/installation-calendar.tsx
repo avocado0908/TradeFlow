@@ -9,7 +9,7 @@ import {
   Clock3,
   Plus,
 } from "lucide-react";
-import { today, documentBalance } from "@/lib/model";
+import { today, documentTotal } from "@/lib/model";
 import {
   installationDate,
   installationPaymentStatus,
@@ -248,8 +248,8 @@ export function InstallationCalendar() {
                     <span />
                     {t(payment)}
                   </span>
-                  <strong>{currency(documentBalance(doc))}</strong>
-                  <small>{t("Balance due")}</small>
+                  <strong>{currency(documentTotal(doc))}</strong>
+                  <small>{t("Invoice amount")}</small>
                 </div>
                 <ChevronRight size={17} />
               </Link>
