@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "./language";
 
 import {
   useFieldArray,
@@ -49,6 +50,7 @@ export function CatalogForm({
   onSave: (values: CatalogValues) => Promise<void>;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation();
   const {
     register,
     control,
@@ -96,85 +98,89 @@ export function CatalogForm({
     <form className="form-stack" onSubmit={handleSubmit(onSave)} noValidate>
       <div className="form-grid">
         <label className="field">
-          Type
+          {t("Type")}
           <select {...register("type")}>
-            <option value="service">Service</option>
-            <option value="item">Item / material</option>
+            <option value="service">{t("Service")}</option>
+            <option value="item">{t("Item / material")}</option>
           </select>
         </label>
         <label className="field">
-          Default quantity
+          {t("Default quantity")}
           <input
             inputMode="decimal"
             {...register("quantity")}
             aria-invalid={!!errors.quantity}
           />
           {errors.quantity ? (
-            <small className="field-error">{errors.quantity.message}</small>
+            <small className="field-error">{t(errors.quantity.message)}</small>
           ) : null}
         </label>
         <label className="field field-full">
-          Name or description
+          {t("Name or description")}
           <textarea
             rows={2}
             {...register("description")}
-            placeholder="e.g. Shower box, Fence glass or Handrail"
+            placeholder={t("e.g. Shower box, Fence glass or Handrail")}
             aria-invalid={!!errors.description}
           />
           {errors.description ? (
-            <small className="field-error">{errors.description.message}</small>
+            <small className="field-error">
+              {t(errors.description.message)}
+            </small>
           ) : null}
         </label>
         <label className="field">
-          Unit
+          {t("Unit")}
           <select {...register("unit")}>
-            <option value="">No unit</option>
-            <option value="m">Metres (m)</option>
-            <option value="m²">Square metres (m²)</option>
-            <option value="each">Each</option>
-            <option value="job">Job</option>
-            <option value="hr">Hours (hr)</option>
+            <option value="">{t("No unit")}</option>
+            <option value="m">{t("Metres (m)")}</option>
+            <option value="m²">{t("Square metres (m²)")}</option>
+            <option value="each">{t("Each")}</option>
+            <option value="job">{t("Job")}</option>
+            <option value="hr">{t("Hours (hr)")}</option>
           </select>
         </label>
         <label className="field">
-          Base unit price (NZD, incl. GST)
+          {t("Base unit price (NZD, incl. GST)")}
           <div className="money-input">
             <span>$</span>
             <input
               inputMode="decimal"
               {...register("unitPrice")}
-              placeholder="Enter when quoting"
+              placeholder={t("Enter when quoting")}
               aria-invalid={!!errors.unitPrice}
             />
           </div>
           {errors.unitPrice ? (
-            <small className="field-error">{errors.unitPrice.message}</small>
+            <small className="field-error">{t(errors.unitPrice.message)}</small>
           ) : null}
         </label>
       </div>
       <section className="option-builder">
-        <h3>Options for this service or item</h3>
+        <h3>{t("Options for this service or item")}</h3>
         <p className="input-hint">
-          Add groups such as Colour, Frame colour, Glass, Fitting, Size or
-          Finish. Each group becomes a choice on quotations and invoices.
+          {t(
+            "Add groups such as Colour, Frame colour, Glass, Fitting, Size or Finish. Each group becomes a choice on quotations and invoices.",
+          )}
         </p>
         {!groups.fields.length ? (
           <div className="option-starters">
-            <p className="field-label">START WITH A TEMPLATE</p>
+            <p className="field-label">{t("START WITH A TEMPLATE")}</p>
             <div className="service-suggestions">
               <button type="button" onClick={() => starter("shower")}>
-                Shower box · Colour
+                {t("Shower box · Colour")}
               </button>
               <button type="button" onClick={() => starter("fence")}>
-                Fence glass · Frame colour + Glass
+                {t("Fence glass · Frame colour + Glass")}
               </button>
               <button type="button" onClick={() => starter("handrail")}>
-                Handrail · Colour + Fitting
+                {t("Handrail · Colour + Fitting")}
               </button>
             </div>
             <p className="input-hint">
-              Or add your own group below. Leave this section empty for a simple
-              item without options.
+              {t(
+                "Or add your own group below. Leave this section empty for a simple item without options.",
+              )}
             </p>
           </div>
         ) : null}
@@ -196,7 +202,9 @@ export function CatalogForm({
         ))}
         {errors.optionGroups?.message || errors.optionGroups?.root?.message ? (
           <p role="alert" className="field-error">
-            {errors.optionGroups.message || errors.optionGroups.root?.message}
+            {t(
+              errors.optionGroups.message || errors.optionGroups.root?.message,
+            )}
           </p>
         ) : null}
         <Button
@@ -206,20 +214,20 @@ export function CatalogForm({
           onClick={() => groups.append(newGroup())}
         >
           <Plus size={15} />
-          Add option group
+          {t("Add option group")}
         </Button>
         <p className="input-hint">
-          All prices include GST and are per unit. One group may set the base
-          unit price; other groups can add extra charges. Blank prices use the base price or add
-          no extra charge. Prices can still be adjusted for each project.
+          {t(
+            "All prices include GST and are per unit. One group may set the base unit price; other groups can add extra charges. Blank prices use the base price or add no extra charge. Prices can still be adjusted for each project.",
+          )}
         </p>
       </section>
       <div className="sheet-actions">
         <Button type="button" variant="secondary" onClick={onCancel}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Saving…" : "Save entry"}
+          {isSubmitting ? t("Saving…") : t("Save entry")}
         </Button>
       </div>
     </form>
@@ -243,6 +251,7 @@ function OptionGroupEditor({
   onUp?: () => void;
   onDown?: () => void;
 }) {
+  const { t } = useTranslation();
   const path = `optionGroups.${index}` as const;
   const group = useWatch({ control, name: path });
   const choices = useFieldArray({
@@ -253,7 +262,9 @@ function OptionGroupEditor({
   const error = errors.optionGroups?.[index];
   return (
     <fieldset className="option-group-card">
-      <legend>Option group {index + 1}</legend>
+      <legend>
+        {t("Option group")} {index + 1}
+      </legend>
       <div className="option-group-actions">
         <Button
           type="button"
@@ -261,7 +272,7 @@ function OptionGroupEditor({
           variant="ghost"
           disabled={!onUp}
           onClick={onUp}
-          aria-label={`Move group ${index + 1} up`}
+          aria-label={t("Move group {v0} up", { v0: index + 1 })}
         >
           <ArrowUp size={14} />
         </Button>
@@ -271,7 +282,7 @@ function OptionGroupEditor({
           variant="ghost"
           disabled={!onDown}
           onClick={onDown}
-          aria-label={`Move group ${index + 1} down`}
+          aria-label={t("Move group {v0} down", { v0: index + 1 })}
         >
           <ArrowDown size={14} />
         </Button>
@@ -280,54 +291,55 @@ function OptionGroupEditor({
           size="icon"
           variant="ghost"
           onClick={onRemove}
-          aria-label={`Remove group ${index + 1}`}
+          aria-label={t("Remove group {v0}", { v0: index + 1 })}
         >
           <Trash2 size={14} />
         </Button>
       </div>
       <div className="form-grid">
         <label className="field">
-          Group name
+          {t("Group name")}
           <input
             {...register(`${path}.name`)}
-            placeholder="e.g. Frame colour"
+            placeholder={t("e.g. Frame colour")}
             aria-invalid={!!error?.name}
           />
           {error?.name ? (
-            <small className="field-error">{error.name.message}</small>
+            <small className="field-error">{t(error.name.message)}</small>
           ) : null}
         </label>
         <label className="field">
-          Choice pricing
+          {t("Choice pricing")}
           <select {...register(`${path}.pricing`)}>
-            <option value="extra">Add to base unit price</option>
-            <option value="base">Set base unit price</option>
+            <option value="extra">{t("Add to base unit price")}</option>
+            <option value="base">{t("Set base unit price")}</option>
           </select>
         </label>
       </div>
       <label className="option-required">
         <input type="checkbox" {...register(`${path}.required`)} />
-        Require a choice when adding this item
+        {t("Require a choice when adding this item")}
       </label>
       <div className="option-choice-list">
         {choices.fields.map((choice, choiceIndex) => (
           <div className="option-choice-row" key={choice.fieldKey}>
             <label className="field">
-              Choice {choiceIndex + 1}
+              {t("Choice ")}
+              {choiceIndex + 1}
               <input
                 {...register(`${path}.choices.${choiceIndex}.name`)}
-                placeholder="e.g. Gunmetal or Clear glass"
+                placeholder={t("e.g. Gunmetal or Clear glass")}
                 aria-invalid={!!error?.choices?.[choiceIndex]?.name}
               />
               {error?.choices?.[choiceIndex]?.name ? (
                 <small className="field-error">
-                  {error.choices[choiceIndex]?.name?.message}
+                  {t(error.choices[choiceIndex]?.name?.message)}
                 </small>
               ) : null}
             </label>
             <label className="field">
               {group?.pricing === "base"
-                ? "Unit price (NZD, incl. GST)"
+                ? t("Unit price (NZD, incl. GST)")
                 : "Extra / unit (NZD, incl. GST)"}
               <div className="money-input">
                 <span>$</span>
@@ -342,7 +354,7 @@ function OptionGroupEditor({
               </div>
               {error?.choices?.[choiceIndex]?.price ? (
                 <small className="field-error">
-                  {error.choices[choiceIndex]?.price?.message}
+                  {t(error.choices[choiceIndex]?.price?.message)}
                 </small>
               ) : null}
             </label>
@@ -350,7 +362,10 @@ function OptionGroupEditor({
               type="button"
               size="icon"
               variant="ghost"
-              aria-label={`Remove choice ${choiceIndex + 1} from group ${index + 1}`}
+              aria-label={t("Remove choice {v0} from group {v1}", {
+                v0: choiceIndex + 1,
+                v1: index + 1,
+              })}
               onClick={() => choices.remove(choiceIndex)}
             >
               <Trash2 size={14} />
@@ -360,7 +375,7 @@ function OptionGroupEditor({
       </div>
       {error?.choices?.message || error?.choices?.root?.message ? (
         <p className="field-error">
-          {error.choices.message || error.choices.root?.message}
+          {t(error.choices.message || error.choices.root?.message)}
         </p>
       ) : null}
       <Button
@@ -373,28 +388,30 @@ function OptionGroupEditor({
         }
       >
         <Plus size={14} />
-        Add choice
+        {t("Add choice")}
       </Button>
       <label className="field">
-        Default choice
+        {t("Default choice")}
         <select {...register(`${path}.defaultChoiceId`)}>
-          <option value="">Choose on each document</option>
+          <option value="">{t("Choose on each document")}</option>
           {group?.defaultChoiceId &&
           !group.choices.some(
             (choice) => choice.id === group.defaultChoiceId,
           ) ? (
             <option value={group.defaultChoiceId}>
-              Removed choice — clear the default
+              {t("Removed choice — clear the default")}
             </option>
           ) : null}
           {group?.choices.map((choice, i) => (
             <option key={choice.id} value={choice.id}>
-              {choice.name || `Choice ${i + 1}`}
+              {choice.name || t("Choice {v0}", { v0: i + 1 })}
             </option>
           ))}
         </select>
         {error?.defaultChoiceId ? (
-          <small className="field-error">{error.defaultChoiceId.message}</small>
+          <small className="field-error">
+            {t(error.defaultChoiceId.message)}
+          </small>
         ) : null}
       </label>
     </fieldset>

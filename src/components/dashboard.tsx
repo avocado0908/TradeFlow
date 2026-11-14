@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "./language";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -30,6 +31,7 @@ import {
   formatDate,
 } from "@/lib/model";
 export function Dashboard() {
+  const { t, language } = useTranslation();
   const { workspace, storage, syncError } = useWorkspace();
   const [tab, setTab] = useState<"all" | "invoice" | "quotation">("all");
   const docs = workspace.documents;
@@ -52,35 +54,39 @@ export function Dashboard() {
   );
   const metrics = [
     {
-      label: "Outstanding",
+      label: t("Outstanding"),
       value: currency(outstanding.reduce((s, d) => s + documentBalance(d), 0)),
       icon: Wallet,
-      note: `${outstanding.length} invoices awaiting payment`,
-      short: "Awaiting payment",
+      note: t("{v0} invoices awaiting payment", { v0: outstanding.length }),
+      short: t("Awaiting payment"),
       className: "metric-navy",
     },
     {
-      label: "Paid this month",
+      label: t("Paid this month"),
       value: currency(paid),
       icon: CircleCheck,
-      note: "Payments received this month",
-      short: "Payments received",
+      note: t("Payments received this month"),
+      short: t("Payments received"),
       className: "metric-green",
     },
     {
-      label: "Pending quotations",
+      label: t("Pending quotations"),
       value: String(quotations.length).padStart(2, "0"),
       icon: Clock3,
-      note: `${currency(quotations.reduce((s, d) => s + documentTotal(d), 0))} in potential work`,
-      short: "Waiting for a response",
+      note: t("{v0} in potential work", {
+        v0: currency(quotations.reduce((s, d) => s + documentTotal(d), 0)),
+      }),
+      short: t("Waiting for a response"),
       className: "metric-purple",
     },
     {
-      label: "Overdue invoices",
+      label: t("Overdue invoices"),
       value: String(overdue.length).padStart(2, "0"),
       icon: CircleAlert,
-      note: `${currency(overdue.reduce((s, d) => s + documentBalance(d), 0))} to follow up`,
-      short: "Ready to follow up",
+      note: t("{v0} to follow up", {
+        v0: currency(overdue.reduce((s, d) => s + documentBalance(d), 0)),
+      }),
+      short: t("Ready to follow up"),
       className: "metric-orange",
     },
   ];
@@ -94,7 +100,7 @@ export function Dashboard() {
     date.setUTCMonth(date.getUTCMonth() - (5 - i));
     const m = date.toISOString().slice(0, 7);
     return {
-      label: new Intl.DateTimeFormat("en-NZ", {
+      label: new Intl.DateTimeFormat(language === "en" ? "en-NZ" : "zh-CN", {
         month: "short",
         timeZone: "UTC",
       }).format(date),
@@ -119,18 +125,19 @@ export function Dashboard() {
     <div className="dashboard-page">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">YOUR WORKSPACE, AT A GLANCE</p>
+          <p className="eyebrow">{t("YOUR WORKSPACE, AT A GLANCE")}</p>
           <h1>
-            Good to see you, {workspace.business.contactName || "there"}
+            {t("Good to see you, ")}
+            {workspace.business.contactName || "there"}
             <span className="greeting-dot">.</span>
           </h1>
           <p className="page-subtitle">
-            A little clarity for your working day.
+            {t("A little clarity for your working day.")}
           </p>
         </div>
         <div className="heading-date">
           <CalendarDays size={16} />
-          {new Intl.DateTimeFormat("en-NZ", {
+          {new Intl.DateTimeFormat(language === "en" ? "en-NZ" : "zh-CN", {
             weekday: "short",
             day: "numeric",
             month: "long",
@@ -138,7 +145,7 @@ export function Dashboard() {
           }).format(new Date())}
         </div>
       </div>
-      <section className="metrics-grid" aria-label="Business overview">
+      <section className="metrics-grid" aria-label={t("Business overview")}>
         {metrics.map(({ label, value, icon: Icon, note, short, className }) => (
           <div className={`metric-card ${className}`} key={label}>
             <div className="metric-top">
@@ -155,8 +162,10 @@ export function Dashboard() {
       </section>
       <section className="quick-action-section">
         <div className="section-heading">
-          <h2>Let’s get to work</h2>
-          <span className="section-caption">Your next project starts here</span>
+          <h2>{t("Let’s get to work")}</h2>
+          <span className="section-caption">
+            {t("Your next project starts here")}
+          </span>
         </div>
         <div className="quick-actions">
           <Link
@@ -167,8 +176,8 @@ export function Dashboard() {
               <FileText size={23} strokeWidth={1.6} />
             </div>
             <div>
-              <strong>Create quotation</strong>
-              <span>From a conversation to a proposal.</span>
+              <strong>{t("Create quotation")}</strong>
+              <span>{t("From a conversation to a proposal.")}</span>
             </div>
             <span className="quick-arrow">
               <ArrowUpRight size={21} />
@@ -182,8 +191,8 @@ export function Dashboard() {
               <ReceiptText size={23} strokeWidth={1.6} />
             </div>
             <div>
-              <strong>Create invoice</strong>
-              <span>Good work deserves a prompt payment.</span>
+              <strong>{t("Create invoice")}</strong>
+              <span>{t("Good work deserves a prompt payment.")}</span>
             </div>
             <span className="quick-arrow">
               <ArrowUpRight size={21} />
@@ -195,18 +204,19 @@ export function Dashboard() {
         <section className="panel recent-panel">
           <div className="panel-heading">
             <div>
-              <h2>Recent documents</h2>
-              <p>The latest across your workspace.</p>
+              <h2>{t("Recent documents")}</h2>
+              <p>{t("The latest across your workspace.")}</p>
             </div>
             <Link href="/invoices" className="text-link">
-              View all <ArrowUpRight size={15} />
+              {t("View all ")}
+              <ArrowUpRight size={15} />
             </Link>
           </div>
-          <div className="tabs" role="tablist" aria-label="Document type">
+          <div className="tabs" role="tablist" aria-label={t("Document type")}>
             {[
-              { id: "all", label: "All documents" },
-              { id: "quotation", label: "Quotations" },
-              { id: "invoice", label: "Invoices" },
+              { id: "all", label: t("All documents") },
+              { id: "quotation", label: t("Quotations") },
+              { id: "invoice", label: t("Invoices") },
             ].map((t) => (
               <button
                 role="tab"
@@ -233,11 +243,12 @@ export function Dashboard() {
           ) : (
             <div className="empty-state compact">
               <Layers3 size={30} />
-              <h3>A clear start</h3>
-              <p>Your quotations and invoices will appear here.</p>
+              <h3>{t("A clear start")}</h3>
+              <p>{t("Your quotations and invoices will appear here.")}</p>
               <Button asChild size="sm">
                 <Link href="/invoices/new">
-                  <Plus size={16} /> Create your first invoice
+                  <Plus size={16} />
+                  {t(" Create your first invoice")}
                 </Link>
               </Button>
             </div>
@@ -245,25 +256,25 @@ export function Dashboard() {
           <div className="panel-footnote">
             <span className="small-dot" />{" "}
             {syncError
-              ? "Connection needs attention."
+              ? t("Connection needs attention.")
               : storage === "supabase"
-                ? "Shared records from Supabase."
-                : "Up to date. Ready when you are."}
+                ? t("Shared records from Supabase.")
+                : t("Up to date. Ready when you are.")}
           </div>
         </section>
         <aside className="dashboard-aside">
           <section className="panel cashflow-panel">
             <div className="panel-heading">
               <div>
-                <h2>Payment overview</h2>
-                <p>A little perspective on cash flow.</p>
+                <h2>{t("Payment overview")}</h2>
+                <p>{t("A little perspective on cash flow.")}</p>
               </div>
               <span className="subtle-icon">
                 <Wallet size={18} />
               </span>
             </div>
             <div className="payment-total">
-              <span>Collected this month</span>
+              <span>{t("Collected this month")}</span>
               <strong>
                 {currency(paid)}
                 <small>NZD</small>
@@ -272,7 +283,11 @@ export function Dashboard() {
             <div
               className="mini-chart"
               role="img"
-              aria-label={`Monthly payments: ${chart.map((c) => `${c.label} ${currency(c.paid)}`).join(", ")}`}
+              aria-label={t("Monthly payments: {v0}", {
+                v0: chart
+                  .map((c) => `${c.label} ${currency(c.paid)}`)
+                  .join(", "),
+              })}
             >
               {chart.map((c, i) => (
                 <div className="chart-column" key={`${c.label}-${i}`}>
@@ -292,7 +307,7 @@ export function Dashboard() {
               <div>
                 <span>
                   <i className="legend-dot navy" />
-                  Received
+                  {t("Received")}
                 </span>
                 <strong>
                   {currency(invoices.reduce((s, d) => s + paidCents(d), 0))}
@@ -301,7 +316,7 @@ export function Dashboard() {
               <div>
                 <span>
                   <i className="legend-dot grey" />
-                  Outstanding
+                  {t("Outstanding")}
                 </span>
                 <strong>{currency(outstandingTotal)}</strong>
               </div>
@@ -321,16 +336,22 @@ export function Dashboard() {
             <div>
               <h3>
                 {overdue.length
-                  ? "A gentle nudge goes a long way."
-                  : "A little follow-up, a big difference."}
+                  ? t("A gentle nudge goes a long way.")
+                  : t("A little follow-up, a big difference.")}
               </h3>
               <p>
                 {overdue.length
-                  ? `${overdue.length} ${overdue.length === 1 ? "invoice is" : "invoices are"} overdue. Check in and keep things moving.`
-                  : "Keep an eye on your outstanding invoices and stay one step ahead."}
+                  ? t("{v0} {v1} overdue. Check in and keep things moving.", {
+                      v0: overdue.length,
+                      v1: overdue.length === 1 ? "invoice is" : "invoices are",
+                    })
+                  : t(
+                      "Keep an eye on your outstanding invoices and stay one step ahead.",
+                    )}
               </p>
               <Link href="/invoices?status=overdue">
-                Review invoices <ArrowRight size={15} />
+                {t("Review invoices ")}
+                <ArrowRight size={15} />
               </Link>
             </div>
           </section>
@@ -339,16 +360,16 @@ export function Dashboard() {
       <div className="workspace-bottom-note">
         <span className="small-brand-mark">JP</span>
         <span>
-          Built for the way you work.
+          {t("Built for the way you work.")}
           <small>
             {workspace.demo
-              ? "You’re viewing fictional demo records."
+              ? t("You’re viewing fictional demo records.")
               : storage === "supabase"
-                ? "Your records are saved in Supabase."
-                : "Your drafts stay on this device."}
+                ? t("Your records are saved in Supabase.")
+                : t("Your drafts stay on this device.")}
           </small>
         </span>
-        <span className="bottom-note-location">AUCKLAND, NZ</span>
+        <span className="bottom-note-location">{t("AUCKLAND, NZ")}</span>
       </div>
     </div>
   );

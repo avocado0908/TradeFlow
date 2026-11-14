@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "./language";
 import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { assetPath } from "@/lib/paths";
@@ -9,6 +10,7 @@ function PDFPageCanvas({
   pdf: PDFDocumentProxy;
   pageNumber: number;
 }) {
+  const { t } = useTranslation();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const holderRef = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
@@ -50,7 +52,7 @@ function PDFPageCanvas({
         task = renderTask;
         await renderTask.promise;
       } catch (e) {
-        if (!cancelled) setError("Open the PDF to view this page.");
+        if (!cancelled) setError(t("Open the PDF to view this page."));
       }
     }
     void render();
@@ -64,7 +66,10 @@ function PDFPageCanvas({
       <canvas
         ref={canvasRef}
         role="img"
-        aria-label={`Page ${pageNumber} of ${pdf.numPages}`}
+        aria-label={t("Page {v0} of {v1}", {
+          v0: pageNumber,
+          v1: pdf.numPages,
+        })}
       />
       {error ? <p>{error}</p> : null}
       <span className="pdf-page-count">
@@ -74,6 +79,7 @@ function PDFPageCanvas({
   );
 }
 export default function PDFCanvas({ blob }: { blob: Blob }) {
+  const { t } = useTranslation();
   const [pdf, setPDF] = useState<PDFDocumentProxy | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -98,7 +104,9 @@ export default function PDFCanvas({ blob }: { blob: Blob }) {
       } catch {
         if (!cancelled)
           setError(
-            "This browser could not display the preview. Use Open PDF or Download below.",
+            t(
+              "This browser could not display the preview. Use Open PDF or Download below.",
+            ),
           );
       }
     }
@@ -113,7 +121,7 @@ export default function PDFCanvas({ blob }: { blob: Blob }) {
     return (
       <div className="pdf-canvas-loading">
         <span className="loading-orbit" />
-        Rendering your pages…
+        {t("Rendering your pages…")}
       </div>
     );
   return (

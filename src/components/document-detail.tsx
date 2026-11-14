@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "./language";
 import { itemDescription } from "@/lib/item-description";
 import { recordHref, customerHref } from "@/lib/paths";
 import Link from "next/link";
@@ -45,7 +46,6 @@ import {
   documentBalance,
   routeFor,
   titleFor,
-  formatDate,
   today,
   paidCents,
   activePayments,
@@ -71,6 +71,7 @@ function PaymentForm({
   doc: BusinessDocument;
   onSaved: () => void;
 }) {
+  const { t, date, language } = useTranslation();
   const { update, notify } = useWorkspace();
   const balance = documentBalance(doc);
   const {
@@ -93,7 +94,7 @@ function PaymentForm({
         const cents = toCents(v.amount);
         if (cents > balance) {
           setError("amount", {
-            message: "Payment cannot exceed the outstanding balance.",
+            message: t("Payment cannot exceed the outstanding balance."),
           });
           return;
         }
@@ -104,7 +105,7 @@ function PaymentForm({
           v.date > today()
         ) {
           setError("date", {
-            message: "Choose a valid payment date up to today.",
+            message: t("Choose a valid payment date up to today."),
           });
           return;
         }
@@ -124,7 +125,9 @@ function PaymentForm({
               cents > documentBalance(current)
             )
               throw new Error(
-                "This payment can no longer be recorded. Review the current balance.",
+                t(
+                  "This payment can no longer be recorded. Review the current balance.",
+                ),
               );
             return {
               ...s,
@@ -143,43 +146,44 @@ function PaymentForm({
             };
           })
         ) {
-          notify("Payment recorded. Balance updated.");
+          notify(t("Payment recorded. Balance updated."));
           onSaved();
         }
       })}
     >
       <div className="payment-balance">
-        <span>Outstanding balance</span>
+        <span>{t("Outstanding balance")}</span>
         <strong>{currency(balance)}</strong>
       </div>
       <label className="field">
-        Amount received (NZD)
+        {t("Amount received (NZD)")}
         <div className="money-input">
           <span>$</span>
           <input inputMode="decimal" {...register("amount")} />
         </div>
         {errors.amount ? (
-          <small className="field-error">{errors.amount.message}</small>
+          <small className="field-error">{t(errors.amount.message)}</small>
         ) : null}
       </label>
       <label className="field">
-        Payment date
+        {t("Payment date")}
         <input type="date" max={today()} {...register("date")} />
         {errors.date ? (
-          <small className="field-error">{errors.date.message}</small>
+          <small className="field-error">{t(errors.date.message)}</small>
         ) : null}
       </label>
       <label className="field">
-        Reference <span className="optional-label">Optional</span>
+        {t("Reference ")}
+        <span className="optional-label">{t("Optional")}</span>
         <input
           {...register("reference")}
-          placeholder="Bank or payment reference"
+          placeholder={t("Bank or payment reference")}
         />
       </label>
       <div className="sheet-actions">
         <Button type="submit" disabled={isSubmitting}>
           <Check size={16} />
-          Record payment
+          {t("Record payment")}
         </Button>
       </div>
     </form>
@@ -192,6 +196,7 @@ function EmailSheet({
   doc: BusinessDocument;
   onClose: () => void;
 }) {
+  const { t, date, language } = useTranslation();
   const [busy, setBusy] = useState(false);
   const { notify } = useWorkspace();
   return (
@@ -200,12 +205,12 @@ function EmailSheet({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title={`Send ${doc.kind}`}
-      description="A professional document, ready to share."
+      title={t("Send {v0}", { v0: t(doc.kind) })}
+      description={t("A professional document, ready to share.")}
     >
       <div className="form-stack">
         <label className="field">
-          Recipient email
+          {t("Recipient email")}
           <input
             type="email"
             defaultValue={doc.data.customer.email || ""}
@@ -213,13 +218,13 @@ function EmailSheet({
           />
         </label>
         <label className="field">
-          Subject
+          {t("Subject")}
           <input
             defaultValue={`${titleFor(doc.kind)} ${doc.data.number} from JP Glass`}
           />
         </label>
         <label className="field">
-          Message
+          {t("Message")}
           <textarea
             rows={5}
             defaultValue={`Hi${doc.data.customer.name ? ` ${doc.data.customer.name}` : ""},\n\nPlease find your ${doc.kind} attached. Let us know if you have any questions.\n\nThank you,\n${doc.business.contactName || "JP Glass"}`}
@@ -229,19 +234,20 @@ function EmailSheet({
           <FileText size={23} />
           <span>
             <strong>{pdfFilename(doc)}</strong>
-            <small>PDF attachment</small>
+            <small>{t("PDF attachment")}</small>
           </span>
         </div>
         <div className="inline-notice">
           <InfoIcon />
           <p>
-            Email delivery isn’t connected in this local preview. Download the
-            PDF and share it from your phone.
+            {t(
+              "Email delivery isn’t connected in this local preview. Download the PDF and share it from your phone.",
+            )}
           </p>
         </div>
         <Button disabled>
           <Send size={16} />
-          Send email
+          {t("Send email")}
         </Button>
         <Button
           variant="secondary"
@@ -250,10 +256,10 @@ function EmailSheet({
             try {
               setBusy(true);
               downloadBlob(await fetchPDF(doc), pdfFilename(doc));
-              notify("PDF downloaded, ready to share.");
+              notify(t("PDF downloaded, ready to share."));
             } catch (e) {
               notify(
-                e instanceof Error ? e.message : "Unable to download PDF.",
+                e instanceof Error ? e.message : t("Unable to download PDF."),
                 true,
               );
             } finally {
@@ -262,7 +268,7 @@ function EmailSheet({
           }}
         >
           <Download size={16} />
-          {busy ? "Preparing…" : "Download PDF instead"}
+          {busy ? t("Preparing…") : t("Download PDF instead")}
         </Button>
       </div>
     </Sheet>
@@ -272,6 +278,7 @@ function InfoIcon() {
   return <ShieldCheck size={18} />;
 }
 export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
+  const { t, date, language } = useTranslation();
   const {
     workspace,
     update,
@@ -295,10 +302,13 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
   if (!doc)
     return (
       <div className="empty-state">
-        <h1>Document not found</h1>
-        <p>This document isn’t in the current device workspace.</p>
+        <h1>{t("Document not found")}</h1>
+        <p>{t("This document isn’t in the current device workspace.")}</p>
         <Button asChild>
-          <Link href={routeFor(kind)}>Back to {kind}s</Link>
+          <Link href={routeFor(kind)}>
+            {t("Back to ")}
+            {t(kind === "invoice" ? "Invoices" : "Quotations")}
+          </Link>
         </Button>
       </div>
     );
@@ -318,9 +328,12 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
     setBusy(true);
     try {
       downloadBlob(await fetchPDF(doc), pdfFilename(doc));
-      notify("PDF downloaded.");
+      notify(t("PDF downloaded."));
     } catch (e) {
-      notify(e instanceof Error ? e.message : "Unable to download PDF.", true);
+      notify(
+        e instanceof Error ? e.message : t("Unable to download PDF."),
+        true,
+      );
     } finally {
       setBusy(false);
     }
@@ -345,21 +358,21 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
     };
     const saved = await saveDocument(copy);
     if (saved) {
-      notify("A new draft is ready.");
+      notify(t("A new draft is ready."));
       setMore(false);
       router.push(recordHref(kind, saved.id, true));
     }
   };
   const convert = async () => {
     if (doc.status !== "accepted") {
-      notify("Accept the quotation before converting it.", true);
+      notify(t("Accept the quotation before converting it."), true);
       return;
     }
     const previous = workspace.documents.find(
       (d) => d.sourceQuotationId === doc.id,
     );
     if (previous) {
-      notify("An invoice already exists for this quotation.");
+      notify(t("An invoice already exists for this quotation."));
       router.push(recordHref("invoice", previous.id));
       return;
     }
@@ -383,7 +396,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
     };
     const saved = await saveDocument(converted);
     if (saved) {
-      notify("Draft invoice created. Original quotation preserved.");
+      notify(t("Draft invoice created. Original quotation preserved."));
       router.push(recordHref("invoice", saved.id, true));
     }
   };
@@ -394,7 +407,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
         const current = state.documents.find(
           (document) => document.id === doc.id,
         );
-        if (!current) throw new Error("Invoice no longer exists.");
+        if (!current) throw new Error(t("Invoice no longer exists."));
         const corrected = undoInvoicePayment(current, undoPaymentId);
         return {
           ...state,
@@ -404,18 +417,18 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
         };
       })
     ) {
-      notify("Payment undone. The balance and status have been updated.");
+      notify(t("Payment undone. The balance and status have been updated."));
       setUndoPaymentId(null);
     }
   };
   const deleteDraft = async () => {
     if (await deleteDraftDocument(doc.id, kind)) {
       try {
-        sessionStorage.removeItem(`jpglass-editor-${kind}-${doc.id}`);
+        sessionStorage.removeItem(`jpglass-editor-${t(kind)}-${doc.id}`);
       } catch {}
       setConfirm(null);
       setMore(false);
-      notify(`Draft ${kind} deleted.`);
+      notify(t("Draft {v0} deleted.", { v0: t(kind) }));
       router.replace(routeFor(kind));
     }
   };
@@ -430,8 +443,8 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
     ) {
       notify(
         next === "sent"
-          ? `${titleFor(kind)} marked as issued.`
-          : `${titleFor(kind)} ${next}.`,
+          ? t("{v0} marked as issued.", { v0: t(titleFor(kind)) })
+          : t("{v0} {v1}.", { v0: t(titleFor(kind)), v1: t(next) }),
       );
       setConfirm(null);
       setMore(false);
@@ -441,14 +454,14 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
     <div className="document-detail-page">
       <Link href={routeFor(kind)} className="back-link">
         <ArrowLeft size={16} />
-        {invoice ? "Invoices" : "Quotations"}
+        {invoice ? t("Invoices") : t("Quotations")}
       </Link>
       <div className="page-heading detail-heading">
         <div>
           <p className="eyebrow">
             {invoice
-              ? "YOUR WORK, CLEARLY ACCOUNTED FOR"
-              : "A CLEAR PROPOSAL, READY FOR WHAT’S NEXT"}
+              ? t("YOUR WORK, CLEARLY ACCOUNTED FOR")
+              : t("A CLEAR PROPOSAL, READY FOR WHAT’S NEXT")}
           </p>
           <div className="detail-title-row">
             <h1>{doc.data.number}</h1>
@@ -456,12 +469,18 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
           </div>
           <p className="page-subtitle">
             {doc.data.projectTitle ||
-              `${titleFor(kind)} for ${doc.data.customer.company || doc.data.customer.name || "Customer details not provided"}`}
+              t("{v0} for {v1}", {
+                v0: t(titleFor(kind)),
+                v1:
+                  doc.data.customer.company ||
+                  doc.data.customer.name ||
+                  t("Customer details not provided"),
+              })}
           </p>
         </div>
         <button
           className="icon-button more-document"
-          aria-label="More document actions"
+          aria-label={t("More document actions")}
           onClick={() => setMore(true)}
         >
           <Ellipsis />
@@ -475,11 +494,11 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
                 <UserRound size={22} />
               </span>
               <div>
-                <span>CUSTOMER</span>
+                <span>{t("CUSTOMER")}</span>
                 <h2>
                   {doc.data.customer.company ||
                     doc.data.customer.name ||
-                    "Customer details not provided"}
+                    t("Customer details not provided")}
                 </h2>
                 {doc.data.customer.company ? (
                   <p>{doc.data.customer.name}</p>
@@ -500,22 +519,22 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
               <div>
                 <span>
                   <CalendarDays size={14} />
-                  {invoice ? "Issued" : "Quotation date"}
+                  {invoice ? t("Issued") : t("Quotation date")}
                 </span>
-                <strong>{formatDate(doc.data.date, true)}</strong>
+                <strong>{date(doc.data.date, true)}</strong>
               </div>
               <div>
                 <span>
                   <Clock3 size={14} />
-                  {invoice ? "Due date" : "Valid until"}
+                  {invoice ? t("Due date") : t("Valid until")}
                 </span>
                 <strong>
                   {(invoice ? doc.data.dueDate : doc.data.validUntil)
-                    ? formatDate(
+                    ? date(
                         (invoice ? doc.data.dueDate : doc.data.validUntil)!,
                         true,
                       )
-                    : "Not specified"}
+                    : t("Not specified")}
                 </strong>
               </div>
             </div>
@@ -525,22 +544,23 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
                 href={recordHref("quotation", doc.sourceQuotationId!)}
               >
                 <FileText size={15} />
-                Created from quotation <ArrowUpRight size={14} />
+                {t("Created from quotation ")}
+                <ArrowUpRight size={14} />
               </Link>
             ) : null}
           </section>
           <section className="panel detail-services">
             <div className="panel-heading">
               <div>
-                <h2>Services & items</h2>
+                <h2>{t("Services & items")}</h2>
                 <p>
                   {doc.data.items.length}{" "}
                   {doc.data.items.length === 1 ? "item" : "items"} ·{" "}
                   {doc.data.pricingMode === "inclusive"
-                    ? "GST inclusive"
+                    ? t("GST inclusive")
                     : doc.data.pricingMode === "exempt"
-                      ? "GST exempt"
-                      : "GST exclusive"}
+                      ? t("GST exempt")
+                      : t("GST exclusive")}
                 </p>
               </div>
               <span className="currency-label">NZD</span>
@@ -563,9 +583,13 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
                   {totals.lines[i].discountCents ? (
                     <>
                       <small className="amount-discount">
-                        Discount {currency(-totals.lines[i].discountCents)}
+                        {t("Discount ")}
+                        {currency(-totals.lines[i].discountCents)}
                       </small>
-                      <small>Net {currency(totals.lines[i].totalCents)}</small>
+                      <small>
+                        {t("Net ")}
+                        {currency(totals.lines[i].totalCents)}
+                      </small>
                     </>
                   ) : null}
                 </span>
@@ -575,13 +599,13 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
               <div>
                 <span>
                   {doc.data.pricingMode === "inclusive"
-                    ? "Subtotal (incl. GST)"
-                    : "Subtotal"}
+                    ? t("Subtotal (incl. GST)")
+                    : t("Subtotal")}
                 </span>
                 <strong>{currency(discounts.grossSubtotalCents)}</strong>
               </div>
               <div>
-                <span>Total discount</span>
+                <span>{t("Total discount")}</span>
                 <strong>
                   {currency(
                     discounts.totalDiscountCents
@@ -592,32 +616,33 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
               </div>
               {doc.data.pricingMode === "inclusive" ? (
                 <div>
-                  <span>Subtotal excluding GST</span>
+                  <span>{t("Subtotal excluding GST")}</span>
                   <strong>{currency(totals.netCents)}</strong>
                 </div>
               ) : null}
               <div>
                 <span>
                   {doc.data.pricingMode === "exempt"
-                    ? "GST (not applicable)"
+                    ? t("GST (not applicable)")
                     : `GST (${totals.rate}%)`}
                 </span>
                 <strong>{currency(totals.gstCents)}</strong>
               </div>
               <div className="detail-grand-total">
                 <span>
-                  Total {doc.data.pricingMode === "exempt" ? "" : "incl. GST"}
+                  {t("Total ")}
+                  {doc.data.pricingMode === "exempt" ? "" : t("incl. GST")}
                 </span>
                 <strong>{currency(totals.totalCents)}</strong>
               </div>
               {invoice && doc.payments.length ? (
                 <>
                   <div>
-                    <span>Amount paid</span>
+                    <span>{t("Amount paid")}</span>
                     <strong>{currency(paidCents(doc))}</strong>
                   </div>
                   <div className="detail-balance">
-                    <span>Balance due</span>
+                    <span>{t("Balance due")}</span>
                     <strong>{currency(balance)}</strong>
                   </div>
                 </>
@@ -627,13 +652,18 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
           {doc.data.notes || doc.data.terms ? (
             <section className="panel detail-notes">
               <div className="panel-heading">
-                <h2>Notes & {invoice ? "payment terms" : "conditions"}</h2>
+                <h2>
+                  {t("Notes & ")}
+                  {invoice ? t("payment terms") : "conditions"}
+                </h2>
               </div>
               <div>
                 {doc.data.notes ? <p>{doc.data.notes}</p> : null}
                 {doc.data.terms ? (
                   <>
-                    <h3>{invoice ? "Payment terms" : "Terms & conditions"}</h3>
+                    <h3>
+                      {invoice ? t("Payment terms") : t("Terms & conditions")}
+                    </h3>
                     <p>{doc.data.terms}</p>
                   </>
                 ) : null}
@@ -644,32 +674,34 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
             <section className="panel detail-payment">
               <div className="panel-heading">
                 <div>
-                  <h2>Payment details</h2>
-                  <p>The right details, in the right place.</p>
+                  <h2>{t("Payment details")}</h2>
+                  <p>{t("The right details, in the right place.")}</p>
                 </div>
                 <Landmark size={18} className="subtle-icon" />
               </div>
               <div className="payment-bank-details">
                 <div>
-                  <span>Bank</span>
-                  <strong>{doc.business.bankName || "Not configured"}</strong>
-                </div>
-                <div>
-                  <span>Account name</span>
+                  <span>{t("Bank")}</span>
                   <strong>
-                    {doc.business.accountName || "Not configured"}
+                    {doc.business.bankName || t("Not configured")}
                   </strong>
                 </div>
                 <div>
-                  <span>Account number</span>
+                  <span>{t("Account name")}</span>
                   <strong>
-                    {doc.business.accountNumber || "Not configured"}
+                    {doc.business.accountName || t("Not configured")}
                   </strong>
                 </div>
                 <div>
-                  <span>Payment reference</span>
+                  <span>{t("Account number")}</span>
                   <strong>
-                    {doc.data.paymentReference || "Not specified"}
+                    {doc.business.accountNumber || t("Not configured")}
+                  </strong>
+                </div>
+                <div>
+                  <span>{t("Payment reference")}</span>
+                  <strong>
+                    {doc.data.paymentReference || t("Not specified")}
                   </strong>
                 </div>
               </div>
@@ -684,7 +716,8 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
                   onClick={() => setHistory(true)}
                 >
                   <Clock3 size={16} />
-                  View payment history <span>{doc.payments.length}</span>
+                  {t("View payment history ")}
+                  <span>{doc.payments.length}</span>
                   <ChevronRight size={15} />
                 </button>
               ) : null}
@@ -695,22 +728,22 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
           <div className="panel document-action-panel">
             <div className="panel-heading">
               <div>
-                <h2>Ready for your next step?</h2>
-                <p>A professional finish, a simple tap.</p>
+                <h2>{t("Ready for your next step?")}</h2>
+                <p>{t("A professional finish, a simple tap.")}</p>
               </div>
             </div>
             <div className="document-actions">
               <Button onClick={() => setPreview(doc)}>
                 <Eye size={17} />
-                Preview PDF
+                {t("Preview PDF")}
               </Button>
               <Button variant="secondary" onClick={download} disabled={busy}>
                 <Download size={16} />
-                {busy ? "Preparing PDF…" : "Download PDF"}
+                {busy ? t("Preparing PDF…") : t("Download PDF")}
               </Button>
               <Button variant="secondary" onClick={() => setEmail(true)}>
                 <Send size={16} />
-                Send to customer
+                {t("Send to customer")}
               </Button>
               {doc.status === "draft" ? (
                 <>
@@ -718,12 +751,12 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
                   <Button asChild variant="secondary">
                     <Link href={recordHref(kind, doc.id, true)}>
                       <Pencil size={16} />
-                      Edit draft
+                      {t("Edit draft")}
                     </Link>
                   </Button>
                   <Button variant="ghost" onClick={() => setConfirm("issue")}>
                     <CircleCheck size={16} />
-                    Mark as issued
+                    {t("Mark as issued")}
                   </Button>
                   {!doc.payments.length ? (
                     <Button
@@ -732,7 +765,8 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
                       onClick={() => setConfirm("delete")}
                     >
                       <Trash2 size={16} />
-                      Delete draft {kind}
+                      {t("Delete draft ")}
+                      {t(kind)}
                     </Button>
                   ) : null}
                 </>
@@ -750,7 +784,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
                     }
                   >
                     <Wallet size={16} />
-                    Undo last payment
+                    {t("Undo last payment")}
                   </Button>
                 </>
               ) : null}
@@ -759,7 +793,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
                   <div className="action-divider" />
                   <Button variant="secondary" onClick={() => setPayment(true)}>
                     <Wallet size={16} />
-                    Record payment
+                    {t("Record payment")}
                   </Button>
                 </>
               ) : null}
@@ -772,14 +806,14 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
                     onClick={() => changeStatus("accepted")}
                   >
                     <Check size={16} />
-                    Mark as accepted
+                    {t("Mark as accepted")}
                   </Button>
                   <Button
                     variant="ghost"
                     disabled={saving}
                     onClick={() => changeStatus("rejected")}
                   >
-                    Mark as rejected
+                    {t("Mark as rejected")}
                   </Button>
                 </>
               ) : null}
@@ -792,7 +826,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
                     onClick={convert}
                   >
                     <ReceiptText size={16} />
-                    Convert to invoice
+                    {t("Convert to invoice")}
                   </Button>
                 </>
               ) : null}
@@ -802,8 +836,12 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
             <ShieldCheck size={19} />
             <p>
               {doc.status === "draft"
-                ? "This is a draft. Review the details before marking it as issued."
-                : "Issued document details are preserved. Duplicate it to prepare a correction."}
+                ? t(
+                    "This is a draft. Review the details before marking it as issued.",
+                  )
+                : t(
+                    "Issued document details are preserved. Duplicate it to prepare a correction.",
+                  )}
             </p>
           </div>
         </aside>
@@ -811,17 +849,17 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
       <div className="detail-mobile-actions">
         <Button variant="secondary" onClick={download} disabled={busy}>
           <Download size={16} />
-          {busy ? "Preparing…" : "Download"}
+          {busy ? t("Preparing…") : t("Download")}
         </Button>
         <Button onClick={() => setPreview(doc)}>
           <Eye size={16} />
-          Preview PDF
+          {t("Preview PDF")}
         </Button>
       </div>
       <Sheet
         open={more}
         onOpenChange={setMore}
-        title="Document actions"
+        title={t("Document actions")}
         description={doc.data.number}
       >
         <div className="action-menu">
@@ -831,13 +869,13 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
               onClick={() => setMore(false)}
             >
               <Pencil size={18} />
-              Edit draft
+              {t("Edit draft")}
               <ChevronRight size={16} />
             </Link>
           ) : null}
           <button disabled={saving} onClick={duplicate}>
             <Copy size={18} />
-            Duplicate as a new draft
+            {t("Duplicate as a new draft")}
             <ChevronRight size={16} />
           </button>
           <button
@@ -847,7 +885,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
             }}
           >
             <Send size={18} />
-            Send to customer
+            {t("Send to customer")}
             <ChevronRight size={16} />
           </button>
           {doc.status === "draft" ? (
@@ -858,7 +896,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
               }}
             >
               <CircleCheck size={18} />
-              Mark as issued
+              {t("Mark as issued")}
               <ChevronRight size={16} />
             </button>
           ) : null}
@@ -873,7 +911,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
               }}
             >
               <Wallet size={18} />
-              Undo last payment
+              {t("Undo last payment")}
               <ChevronRight size={16} />
             </button>
           ) : null}
@@ -885,7 +923,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
               }}
             >
               <Clock3 size={18} />
-              Payment history
+              {t("Payment history")}
               <ChevronRight size={16} />
             </button>
           ) : null}
@@ -899,7 +937,8 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
               }}
             >
               <Trash2 size={18} />
-              Delete draft {kind}
+              {t("Delete draft ")}
+              {t(kind)}
               <ChevronRight size={16} />
             </button>
           ) : null}
@@ -914,7 +953,8 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
               }}
             >
               <Ban size={18} />
-              Cancel {kind}
+              {t("Cancel ")}
+              {t(kind)}
               <ChevronRight size={16} />
             </button>
           ) : null}
@@ -927,29 +967,44 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
         }}
         title={
           confirm === "delete"
-            ? `Delete this draft ${kind}?`
+            ? t("Delete this draft {v0}?", { v0: t(kind) })
             : confirm === "cancel"
-              ? `Cancel this ${kind}?`
-              : `Mark ${doc.data.number} as issued?`
+              ? t("Cancel this {v0}?", { v0: t(kind) })
+              : t("Mark {v0} as issued?", { v0: doc.data.number })
         }
         description={
           confirm === "delete"
-            ? `${doc.data.number} · ${doc.data.customer.company || doc.data.customer.name || "Customer details not provided"}`
+            ? `${doc.data.number} · ${doc.data.customer.company || doc.data.customer.name || t("Customer details not provided")}`
             : confirm === "cancel"
-              ? "The original record will stay in your workspace."
-              : "Issued documents are locked so their original details stay intact."
+              ? t("The original record will stay in your workspace.")
+              : t(
+                  "Issued documents are locked so their original details stay intact.",
+                )
         }
       >
         <p className="confirmation-description">
           {confirm === "delete"
-            ? `This permanently deletes the draft ${kind} and its line items. Your customer record stays in the workspace.${invoice && doc.sourceQuotationId ? " The original quotation is kept." : ""} This cannot be undone.`
+            ? t(
+                "This permanently deletes the draft {v0} and its line items. Your customer record stays in the workspace.{v1} This cannot be undone.",
+                {
+                  v0: t(kind),
+                  v1:
+                    invoice && doc.sourceQuotationId
+                      ? " The original quotation is kept."
+                      : "",
+                },
+              )
             : confirm === "cancel"
-              ? "This document will no longer be included in outstanding amounts. You can still view or duplicate it."
-              : "Use this after sharing the document with your customer. This action records its status; it does not send an email."}
+              ? t(
+                  "This document will no longer be included in outstanding amounts. You can still view or duplicate it.",
+                )
+              : t(
+                  "Use this after sharing the document with your customer. This action records its status; it does not send an email.",
+                )}
         </p>
         <div className="sheet-actions">
           <Button variant="secondary" onClick={() => setConfirm(null)}>
-            Go back
+            {t("Go back")}
           </Button>
           <Button
             disabled={saving}
@@ -965,25 +1020,25 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
             }
           >
             {confirm === "delete"
-              ? `Delete draft ${kind}`
+              ? t("Delete draft {v0}", { v0: t(kind) })
               : confirm === "cancel"
-                ? `Cancel ${kind}`
-                : "Mark as issued"}
+                ? t("Cancel {v0}", { v0: t(kind) })
+                : t("Mark as issued")}
           </Button>
         </div>
       </Sheet>
       <Sheet
         open={payment}
         onOpenChange={setPayment}
-        title="Record a payment"
-        description={`Keep ${doc.data.number} up to date.`}
+        title={t("Record a payment")}
+        description={t("Keep {v0} up to date.", { v0: doc.data.number })}
       >
         <PaymentForm doc={doc} onSaved={() => setPayment(false)} />
       </Sheet>
       <Sheet
         open={history}
         onOpenChange={setHistory}
-        title="Payment history"
+        title={t("Payment history")}
         description={doc.data.number}
       >
         <div className="payment-history">
@@ -994,20 +1049,29 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
                   <CircleCheck size={19} />
                 </span>
                 <span>
-                  <strong>{formatDate(p.date, true)}</strong>
+                  <strong>{date(p.date, true)}</strong>
                   <small>
                     {p.reversesPaymentId
-                      ? "Payment correction"
+                      ? t("Payment correction")
                       : paymentsInEffect.some((payment) => payment.id === p.id)
-                        ? "Payment received"
-                        : "Payment received — undone"}
+                        ? t("Payment received")
+                        : t("Payment received — undone")}
                   </small>
                   {p.reference ? <small>{p.reference}</small> : null}
                   {p.originalAmountCents !== undefined ? (
                     <small>
-                      Original amount: {currency(p.originalAmountCents)}
+                      {t("Original amount: ")}
+                      {currency(p.originalAmountCents)}
                       {p.undoneAt
-                        ? ` · Undone ${new Intl.DateTimeFormat("en-NZ", { dateStyle: "medium", timeZone: "Pacific/Auckland" }).format(new Date(p.undoneAt))}`
+                        ? t(" · Undone {v0}", {
+                            v0: new Intl.DateTimeFormat(
+                              language === "en" ? "en-NZ" : "zh-CN",
+                              {
+                                dateStyle: "medium",
+                                timeZone: "Pacific/Auckland",
+                              },
+                            ).format(new Date(p.undoneAt)),
+                          })
                         : ""}
                     </small>
                   ) : null}
@@ -1023,7 +1087,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
                         setUndoPaymentId(p.id);
                       }}
                     >
-                      Undo payment
+                      {t("Undo payment")}
                     </Button>
                   ) : null}
                 </span>
@@ -1035,7 +1099,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
               </div>
             ))
           ) : (
-            <p>No payments recorded yet.</p>
+            <p>{t("No payments recorded yet.")}</p>
           )}
         </div>
       </Sheet>
@@ -1044,39 +1108,46 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
         onOpenChange={(open) => {
           if (!open) setUndoPaymentId(null);
         }}
-        title="Undo this payment?"
-        description="Correct a payment that was recorded by mistake."
+        title={t("Undo this payment?")}
+        description={t("Correct a payment that was recorded by mistake.")}
       >
         {paymentToUndo ? (
           <>
             <p className="confirmation-description">
-              Undo the {currency(paymentToUndo.amountCents)} payment recorded on{" "}
-              {formatDate(paymentToUndo.date, true)}
-              {paymentToUndo.reference ? ` (${paymentToUndo.reference})` : ""}?
-              This payment will be changed to $0.00. The outstanding balance
-              will become {currency(balance + paymentToUndo.amountCents)}. Other
-              payments stay unchanged.
+              {t("Undo the ")}
+              {currency(paymentToUndo.amountCents)}
+              {t(" payment recorded on")} {date(paymentToUndo.date, true)}
+              {paymentToUndo.reference ? ` (${paymentToUndo.reference})` : ""}
+              {t(
+                "? This payment will be changed to $0.00. The outstanding balance will become",
+              )}{" "}
+              {currency(balance + paymentToUndo.amountCents)}
+              {t(". Other payments stay unchanged.")}
             </p>
             <p className="input-hint">
-              The original amount is kept in payment history with the date it
-              was undone. This does not refund money or send an email.
+              {t(
+                "The original amount is kept in payment history with the date it was undone. This does not refund money or send an email.",
+              )}
               {doc.data.dueDate && doc.data.dueDate < today()
-                ? " This invoice will show as Overdue because its due date has passed."
+                ? t(
+                    " This invoice will show as Overdue because its due date has passed.",
+                  )
                 : ""}
             </p>
           </>
         ) : (
           <p className="confirmation-description">
-            This payment is no longer available to undo. Close this dialog and
-            review the latest payment history.
+            {t(
+              "This payment is no longer available to undo. Close this dialog and review the latest payment history.",
+            )}
           </p>
         )}
         <div className="sheet-actions">
           <Button variant="secondary" onClick={() => setUndoPaymentId(null)}>
-            Keep payment
+            {t("Keep payment")}
           </Button>
           <Button disabled={saving || !paymentToUndo} onClick={undoPayment}>
-            {saving ? "Saving…" : "Undo payment"}
+            {saving ? t("Saving…") : t("Undo payment")}
           </Button>
         </div>
       </Sheet>

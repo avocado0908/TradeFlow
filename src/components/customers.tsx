@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "./language";
 import { recordHref, customerHref } from "@/lib/paths";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,6 +24,7 @@ import { CustomerForm } from "./customer-form";
 import { DocumentCard } from "./document-card";
 import { initials, documentMatchesCustomer } from "@/lib/model";
 export function Customers({ startOpen = false }: { startOpen?: boolean }) {
+  const { t } = useTranslation();
   const { workspace } = useWorkspace();
   const router = useRouter();
   const [search, setSearch] = useState("");
@@ -36,30 +38,33 @@ export function Customers({ startOpen = false }: { startOpen?: boolean }) {
     <div>
       <div className="page-heading">
         <div>
-          <p className="eyebrow">GOOD WORK STARTS WITH GOOD PEOPLE</p>
-          <h1>Customers</h1>
-          <p className="page-subtitle">The people behind your projects.</p>
+          <p className="eyebrow">{t("GOOD WORK STARTS WITH GOOD PEOPLE")}</p>
+          <h1>{t("Customers")}</h1>
+          <p className="page-subtitle">
+            {t("The people behind your projects.")}
+          </p>
         </div>
         <Button className="header-create" onClick={() => setOpen(true)}>
-          <Plus size={18} /> New customer
+          <Plus size={18} />
+          {t(" New customer")}
         </Button>
       </div>
       <div className="customers-search search-field">
         <Search size={19} />
         <input
           type="search"
-          placeholder="Search by name, company or email…"
-          aria-label="Search customers"
+          placeholder={t("Search by name, company or email…")}
+          aria-label={t("Search customers")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
       <div className="section-heading">
         <h2>
-          All customers{" "}
+          {t("All customers")}{" "}
           <span className="count-badge">{workspace.customers.length}</span>
         </h2>
-        <span className="section-caption">Always within reach</span>
+        <span className="section-caption">{t("Always within reach")}</span>
       </div>
       <div className="customer-grid">
         {customers.map((c) => (
@@ -77,7 +82,7 @@ export function Customers({ startOpen = false }: { startOpen?: boolean }) {
                     c.name ||
                     c.siteAddress ||
                     c.email ||
-                    "Unnamed customer",
+                    t("Unnamed customer"),
                 )}
               </span>
               <ChevronRight size={18} />
@@ -87,12 +92,12 @@ export function Customers({ startOpen = false }: { startOpen?: boolean }) {
                 c.name ||
                 c.siteAddress ||
                 c.email ||
-                "Unnamed customer"}
+                t("Unnamed customer")}
             </h3>
-            <p>{c.company ? c.name : "Individual customer"}</p>
+            <p>{c.company ? c.name : t("Individual customer")}</p>
             <div className="customer-card-contact">
               <Mail size={15} />
-              <span>{c.email || "No email added"}</span>
+              <span>{c.email || t("No email added")}</span>
             </div>
             <div className="customer-card-bottom">
               <span>
@@ -101,10 +106,11 @@ export function Customers({ startOpen = false }: { startOpen?: boolean }) {
                     documentMatchesCustomer(d, c),
                   ).length
                 }{" "}
-                documents
+                {t("documents")}
               </span>
               <span>
-                View customer <ChevronRight size={13} />
+                {t("View customer ")}
+                <ChevronRight size={13} />
               </span>
             </div>
           </Link>
@@ -114,24 +120,24 @@ export function Customers({ startOpen = false }: { startOpen?: boolean }) {
         <div className="panel empty-state">
           <UsersRound size={30} />
           <h3>
-            {search ? "No customers found" : "Make your first connection"}
+            {search ? t("No customers found") : t("Make your first connection")}
           </h3>
           <p>
             {search
-              ? "Try another name or email address."
-              : "Add a customer to get your next document started."}
+              ? t("Try another name or email address.")
+              : t("Add a customer to get your next document started.")}
           </p>
           <Button onClick={() => setOpen(true)}>
             <Plus size={17} />
-            Add customer
+            {t("Add customer")}
           </Button>
         </div>
       ) : null}
       <Sheet
         open={open}
         onOpenChange={setOpen}
-        title="New customer"
-        description="Save their details for the next project."
+        title={t("New customer")}
+        description={t("Save their details for the next project.")}
       >
         <CustomerForm
           onCancel={() => setOpen(false)}
@@ -145,14 +151,15 @@ export function Customers({ startOpen = false }: { startOpen?: boolean }) {
   );
 }
 export function CustomerDetail({ id }: { id: string }) {
+  const { t } = useTranslation();
   const { workspace } = useWorkspace();
   const [edit, setEdit] = useState(false);
   const c = workspace.customers.find((c) => c.id === id);
   if (!c)
     return (
       <div className="empty-state">
-        <h1>Customer not found</h1>
-        <Link href="/customers">Back to customers</Link>
+        <h1>{t("Customer not found")}</h1>
+        <Link href="/customers">{t("Back to customers")}</Link>
       </div>
     );
   const documents = workspace.documents.filter((d) =>
@@ -161,24 +168,26 @@ export function CustomerDetail({ id }: { id: string }) {
   return (
     <div className="detail-page">
       <Link className="back-link" href="/customers">
-        <ArrowLeft size={16} /> Customers
+        <ArrowLeft size={16} />
+        {t(" Customers")}
       </Link>
       <div className="page-heading">
         <div>
-          <p className="eyebrow">CUSTOMER DETAILS</p>
+          <p className="eyebrow">{t("CUSTOMER DETAILS")}</p>
           <h1>
             {c.company ||
               c.name ||
               c.siteAddress ||
               c.email ||
-              "Unnamed customer"}
+              t("Unnamed customer")}
           </h1>
           <p className="page-subtitle">
-            {c.company ? c.name : "Your customer, at a glance."}
+            {c.company ? c.name : t("Your customer, at a glance.")}
           </p>
         </div>
         <Button variant="secondary" onClick={() => setEdit(true)}>
-          <Pencil size={16} /> Edit customer
+          <Pencil size={16} />
+          {t(" Edit customer")}
         </Button>
       </div>
       <div className="detail-columns">
@@ -191,17 +200,21 @@ export function CustomerDetail({ id }: { id: string }) {
                 c.name ||
                 c.siteAddress ||
                 c.email ||
-                "Unnamed customer",
+                t("Unnamed customer"),
             )}
           </span>
-          <h2>Contact details</h2>
+          <h2>{t("Contact details")}</h2>
           {[
-            { icon: Mail, label: "Email", value: c.email },
-            { icon: Phone, label: "Phone", value: c.phone },
-            { icon: MapPin, label: "Billing address", value: c.billingAddress },
+            { icon: Mail, label: t("Email"), value: c.email },
+            { icon: Phone, label: t("Phone"), value: c.phone },
             {
               icon: MapPin,
-              label: "Installation address",
+              label: t("Billing address"),
+              value: c.billingAddress,
+            },
+            {
+              icon: MapPin,
+              label: t("Installation address"),
               value: c.siteAddress,
             },
           ].map(({ icon: Icon, label, value }) => (
@@ -209,13 +222,13 @@ export function CustomerDetail({ id }: { id: string }) {
               <Icon size={17} />
               <div>
                 <span>{label}</span>
-                <p>{value || "Not added"}</p>
+                <p>{value || t("Not added")}</p>
               </div>
             </div>
           ))}
           {c.notes ? (
             <div className="internal-note">
-              <strong>Internal notes</strong>
+              <strong>{t("Internal notes")}</strong>
               <p>{c.notes}</p>
             </div>
           ) : null}
@@ -223,8 +236,8 @@ export function CustomerDetail({ id }: { id: string }) {
         <section className="panel">
           <div className="panel-heading">
             <div>
-              <h2>Document history</h2>
-              <p>Every proposal and every project.</p>
+              <h2>{t("Document history")}</h2>
+              <p>{t("Every proposal and every project.")}</p>
             </div>
             <span className="count-badge">{documents.length}</span>
           </div>
@@ -233,18 +246,20 @@ export function CustomerDetail({ id }: { id: string }) {
           ) : (
             <div className="empty-state compact">
               <FileText size={26} />
-              <p>No documents for this customer yet.</p>
+              <p>{t("No documents for this customer yet.")}</p>
             </div>
           )}
           <div className="customer-document-actions">
             <Button asChild>
               <Link href={`/quotations/new?customer=${id}`}>
-                <FileText size={16} /> New quotation
+                <FileText size={16} />
+                {t(" New quotation")}
               </Link>
             </Button>
             <Button asChild variant="secondary">
               <Link href={`/invoices/new?customer=${id}`}>
-                <ReceiptText size={16} /> New invoice
+                <ReceiptText size={16} />
+                {t(" New invoice")}
               </Link>
             </Button>
           </div>
@@ -253,7 +268,7 @@ export function CustomerDetail({ id }: { id: string }) {
       <Sheet
         open={edit}
         onOpenChange={setEdit}
-        title="Edit customer"
+        title={t("Edit customer")}
         description="Issued documents keep their original details."
       >
         <CustomerForm

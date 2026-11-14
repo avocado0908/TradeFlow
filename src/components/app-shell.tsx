@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation, LanguageSelector } from "./language";
 import Link from "next/link";
 import Image from "next/image";
 import { assetPath } from "@/lib/paths";
@@ -54,6 +55,7 @@ const nav = [
   { label: "Settings", mobile: "Settings", href: "/settings", icon: Settings2 },
 ];
 export function AppShell({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   const path = usePathname();
   const { workspace, ready, storage, saving, syncError, refresh } =
     useWorkspace();
@@ -65,13 +67,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className={cn("app-shell", collapsed && "sidebar-collapsed")}>
       <a href="#main-content" className="skip-link">
-        Skip to content
+        {t("Skip to content")}
       </a>
       <aside className="sidebar">
         <Link
           href="/dashboard"
           className="sidebar-brand"
-          aria-label="JP Glass Manager home"
+          aria-label={t("JP Glass Manager home")}
         >
           <Image
             src={assetPath("/jpglass-logo.png")}
@@ -82,12 +84,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             priority
           />
           <span>
-            JP Glass<span className="brand-caption">MANAGER</span>
+            JP Glass<span className="brand-caption">{t("MANAGER")}</span>
           </span>
         </Link>
         <button
           className="sidebar-toggle icon-button"
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={collapsed ? t("Expand sidebar") : t("Collapse sidebar")}
           onClick={() => setCollapsed(!collapsed)}
         >
           {collapsed ? (
@@ -99,13 +101,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="workspace-switch">
           <span className="workspace-icon">JP</span>
           <div>
-            <strong>JP Glass workspace</strong>
-            <span>Auckland, New Zealand</span>
+            <strong>{t("JP Glass workspace")}</strong>
+            <span>{t("Auckland, New Zealand")}</span>
           </div>
           <span className="workspace-dot" />
         </div>
-        <p className="nav-eyebrow">WORKSPACE</p>
-        <nav className="sidebar-nav" aria-label="Main navigation">
+        <p className="nav-eyebrow">{t("WORKSPACE")}</p>
+        <nav className="sidebar-nav" aria-label={t("Main navigation")}>
           {nav.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}
@@ -115,7 +117,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               title={collapsed ? label : undefined}
             >
               <Icon size={19} />
-              <span>{label}</span>
+              <span>{t(label)}</span>
               {href === "/quotations" &&
               workspace.documents.filter(
                 (d) => d.kind === "quotation" && d.status === "sent",
@@ -141,20 +143,21 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div>
               <strong>
                 {storage === "supabase"
-                  ? "Your shared workspace"
+                  ? t("Your shared workspace")
                   : workspace.demo
-                    ? "A space to explore"
-                    : "Your device workspace"}
+                    ? t("A space to explore")
+                    : t("Your device workspace")}
               </strong>
               <p>
                 {storage === "supabase"
-                  ? "Records are saved in Supabase."
+                  ? t("Records are saved in Supabase.")
                   : workspace.demo
-                    ? "Try the workflow with demo data."
-                    : "Drafts are saved in this browser."}
+                    ? t("Try the workflow with demo data.")
+                    : t("Drafts are saved in this browser.")}
               </p>
               <Link href="/settings">
-                Workspace settings <ArrowUpRight size={13} />
+                {t("Workspace settings ")}
+                <ArrowUpRight size={13} />
               </Link>
             </div>
           </div>
@@ -165,7 +168,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span>
               <strong>{workspace.business.contactName || "JP Glass"}</strong>
               <small>
-                {storage === "supabase" ? "Staff workspace" : "Local workspace"}
+                {storage === "supabase"
+                  ? t("Staff workspace")
+                  : t("Local workspace")}
               </small>
             </span>
             <Settings2 size={17} />
@@ -175,9 +180,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="workspace-main">
         <header className="topbar">
           <div className="desktop-breadcrumb">
-            Workspace <ChevronRight size={14} />
+            {t("Workspace ")}
+            <ChevronRight size={14} />
             <strong>
-              {nav.find((n) => active(n.href))?.label || "Overview"}
+              {t(nav.find((n) => active(n.href))?.label || "Overview")}
             </strong>
           </div>
           <Link href="/dashboard" className="mobile-brand">
@@ -190,10 +196,11 @@ export function AppShell({ children }: { children: ReactNode }) {
               priority
             />
             <span>
-              JP Glass <small>Manager</small>
+              JP Glass <small>{t("Manager")}</small>
             </span>
           </Link>
           <div className="topbar-right">
+            <LanguageSelector />
             <ThemeToggle />
             {storage === "supabase" ? (
               <button
@@ -203,24 +210,30 @@ export function AppShell({ children }: { children: ReactNode }) {
                 }}
                 disabled={saving}
                 aria-label={
-                  saving ? "Saving to Supabase" : "Refresh Supabase records"
+                  saving
+                    ? t("Saving to Supabase")
+                    : t("Refresh Supabase records")
                 }
-                title={syncError || "Refresh shared records"}
+                title={syncError || t("Refresh shared records")}
               >
                 <Cloud size={13} />
-                {saving ? "Saving…" : syncError ? "Sync issue" : "Supabase"}
+                {saving
+                  ? t("Saving…")
+                  : syncError
+                    ? t("Sync issue")
+                    : "Supabase"}
                 <RefreshCw size={11} />
               </button>
             ) : (
               <span className="environment-badge">
                 <span />
-                {workspace.demo ? "Demo workspace" : "On this device"}
+                {workspace.demo ? t("Demo workspace") : t("On this device")}
               </span>
             )}
             <Link
               href="/settings"
               className="avatar avatar-sm"
-              aria-label="Open profile and settings"
+              aria-label={t("Open profile and settings")}
             >
               {workspace.business.contactName?.slice(0, 1) || "JP"}
             </Link>
@@ -229,13 +242,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main id="main-content" className="main-content">
           {syncError && storage === "supabase" ? (
             <p role="alert" className="cloud-error-banner">
-              Cloud connection needs attention. {syncError}{" "}
+              {t("Cloud connection needs attention. ")}
+              {t(syncError)}{" "}
               <button
                 onClick={() => {
                   void refresh();
                 }}
               >
-                Refresh records
+                {t("Refresh records")}
               </button>
             </p>
           ) : null}
@@ -244,7 +258,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           ) : (
             <div className="page-loading" role="status">
               <span className="loading-orbit" />
-              Opening your workspace…
+              {t("Opening your workspace…")}
             </div>
           )}
         </main>
@@ -253,21 +267,21 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span>
             <ShieldCheck size={13} />{" "}
             {storage === "supabase"
-              ? "Saved in Supabase PostgreSQL"
+              ? t("Saved in Supabase PostgreSQL")
               : workspace.demo
-                ? "Demo data · Saved on this device"
-                : "Saved on this device"}
+                ? t("Demo data · Saved on this device")
+                : t("Saved on this device")}
           </span>
         </footer>
       </div>
-      <nav className="bottom-nav" aria-label="Mobile navigation">
+      <nav className="bottom-nav" aria-label={t("Mobile navigation")}>
         <Link
           href="/dashboard"
           className={cn("bottom-link", active("/dashboard") && "active")}
           aria-current={active("/dashboard") ? "page" : undefined}
         >
           <LayoutDashboard />
-          <span>Home</span>
+          <span>{t("Home")}</span>
         </Link>
         <Link
           href="/quotations"
@@ -275,17 +289,17 @@ export function AppShell({ children }: { children: ReactNode }) {
           aria-current={active("/quotations") ? "page" : undefined}
         >
           <FileText />
-          <span>Quotations</span>
+          <span>{t("Quotations")}</span>
         </Link>
         <button
           className="bottom-create"
           onClick={() => setCreate(true)}
-          aria-label="Create new document or customer"
+          aria-label={t("Create new document or customer")}
         >
           <span>
             <Plus size={25} />
           </span>
-          <small>Create</small>
+          <small>{t("Create")}</small>
         </button>
         <Link
           href="/invoices"
@@ -293,7 +307,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           aria-current={active("/invoices") ? "page" : undefined}
         >
           <ReceiptText />
-          <span>Invoices</span>
+          <span>{t("Invoices")}</span>
         </Link>
         <button
           className={cn(
@@ -303,33 +317,33 @@ export function AppShell({ children }: { children: ReactNode }) {
           onClick={() => setMore(true)}
         >
           <Ellipsis />
-          <span>More</span>
+          <span>{t("More")}</span>
         </button>
       </nav>
       <Sheet
         open={create}
         onOpenChange={setCreate}
-        title="What would you like to create?"
-        description="A few details. A professional document."
+        title={t("What would you like to create?")}
+        description={t("A few details. A professional document.")}
       >
         <div className="create-options">
           {[
             {
               href: "/quotations/new",
-              title: "New quotation",
+              title: t("New quotation"),
               description: "Turn your next project into a proposal.",
               icon: FileText,
             },
             {
               href: "/invoices/new",
-              title: "New invoice",
-              description: "Get your work ready for payment.",
+              title: t("New invoice"),
+              description: t("Get your work ready for payment."),
               icon: ReceiptText,
             },
             {
               href: "/customers/new",
-              title: "New customer",
-              description: "Keep their details close at hand.",
+              title: t("New customer"),
+              description: t("Keep their details close at hand."),
               icon: UsersRound,
             },
           ].map(({ href, title, description, icon: Icon }) => (
@@ -338,7 +352,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Icon size={23} />
               </span>
               <span>
-                <strong>{title}</strong>
+                <strong>{t(title)}</strong>
                 <small>{description}</small>
               </span>
               <ChevronRight size={18} />
@@ -349,8 +363,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Sheet
         open={more}
         onOpenChange={setMore}
-        title="Your workspace"
-        description="Everything else, in one place."
+        title={t("Your workspace")}
+        description={t("Everything else, in one place.")}
       >
         <div className="create-options">
           {nav.slice(3).map(({ href, label, icon: Icon }) => (
@@ -358,7 +372,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="option-icon">
                 <Icon />
               </span>
-              <strong>{label}</strong>
+              <strong>{t(label)}</strong>
               <ChevronRight size={18} />
             </Link>
           ))}
@@ -366,8 +380,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <p className="helper-text">
           <Sparkles size={15} />{" "}
           {workspace.demo
-            ? "You’re exploring a demo workspace."
-            : "Your workspace is stored on this device."}
+            ? t("You’re exploring a demo workspace.")
+            : t("Your workspace is stored on this device.")}
         </p>
       </Sheet>
     </div>

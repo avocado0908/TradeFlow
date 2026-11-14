@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "./language";
 import { recordHref, customerHref } from "@/lib/paths";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -100,6 +101,7 @@ function formValues(doc?: BusinessDocument): EditorValues {
   };
 }
 export function DocumentEditor({ kind, id }: { kind: Kind; id?: string }) {
+  const { t } = useTranslation();
   const { workspace } = useWorkspace();
   const existing = id
     ? workspace.documents.find((d) => d.id === id && d.kind === kind)
@@ -107,21 +109,25 @@ export function DocumentEditor({ kind, id }: { kind: Kind; id?: string }) {
   if (id && !existing)
     return (
       <div className="empty-state">
-        <h1>Document not found</h1>
-        <Link href={routeFor(kind)}>Back to {kind}s</Link>
+        <h1>{t("Document not found")}</h1>
+        <Link href={routeFor(kind)}>
+          {t("Back to ")}
+          {t(kind === "invoice" ? "Invoices" : "Quotations")}
+        </Link>
       </div>
     );
   if (existing && existing.status !== "draft")
     return (
       <div className="empty-state">
         <ShieldCheck size={30} />
-        <h1>This document has been issued.</h1>
+        <h1>{t("This document has been issued.")}</h1>
         <p>
-          Its original details are preserved. Duplicate it to prepare a
-          correction.
+          {t(
+            "Its original details are preserved. Duplicate it to prepare a correction.",
+          )}
         </p>
         <Button asChild>
-          <Link href={recordHref(kind, id!)}>View document</Link>
+          <Link href={recordHref(kind, id!)}>{t("View document")}</Link>
         </Button>
       </div>
     );
@@ -134,12 +140,13 @@ function EditorForm({
   kind: Kind;
   existing?: BusinessDocument;
 }) {
+  const { t } = useTranslation();
   const { workspace, saveDocument, createNumber, notify } = useWorkspace();
   const router = useRouter();
   const invoice = kind === "invoice";
   const title = titleFor(kind);
   const number = existing?.data.number || createNumber(kind);
-  const draftKey = `jpglass-editor-${kind}-${existing?.id || "new"}`;
+  const draftKey = `jpglass-editor-${t(kind)}-${existing?.id || "new"}`;
   const {
     register,
     control,
@@ -271,7 +278,7 @@ function EditorForm({
       });
   } catch (e) {
     calculationError =
-      e instanceof Error ? e.message : "Check the amounts entered.";
+      e instanceof Error ? e.message : t("Check the amounts entered.");
   }
   const discounts = totals ? discountSummary(totals) : null;
   const buildDoc = (v: EditorValues) => {
@@ -304,17 +311,19 @@ function EditorForm({
           sessionStorage.removeItem(draftKey);
           leaveRef.current = true;
           reset(v);
-          notify(`${title} saved successfully.`);
+          notify(t("{v0} saved successfully.", { v0: t(title) }));
           router.push(recordHref(kind, saved.id));
         }
       } catch (e) {
         notify(
-          e instanceof Error ? e.message : `Unable to save ${kind}.`,
+          e instanceof Error
+            ? e.message
+            : t("Unable to save {v0}.", { v0: t(kind) }),
           true,
         );
       }
     },
-    () => notify("Check the highlighted fields before saving.", true),
+    () => notify(t("Check the highlighted fields before saving."), true),
   );
   const showPreview = handleSubmit(
     (v) => {
@@ -322,12 +331,12 @@ function EditorForm({
         setPreview(buildDoc(v));
       } catch (e) {
         notify(
-          e instanceof Error ? e.message : "Check the amounts entered.",
+          e instanceof Error ? e.message : t("Check the amounts entered."),
           true,
         );
       }
     },
-    () => notify("Check the highlighted fields before previewing.", true),
+    () => notify(t("Check the highlighted fields before previewing."), true),
   );
   const customers = workspace.customers.filter((c) =>
     `${c.name} ${c.company} ${c.email}`
@@ -337,26 +346,28 @@ function EditorForm({
   return (
     <div className="editor-page">
       <Link href={routeFor(kind)} className="back-link">
-        <ArrowLeft size={16} /> {invoice ? "Invoices" : "Quotations"}
+        <ArrowLeft size={16} /> {invoice ? t("Invoices") : t("Quotations")}
       </Link>
       <div className="page-heading editor-heading">
         <div>
           <p className="eyebrow">
-            {existing ? "A FEW FINISHING TOUCHES" : "FROM SITE VISIT TO SENT"}
+            {existing
+              ? t("A FEW FINISHING TOUCHES")
+              : t("FROM SITE VISIT TO SENT")}
           </p>
           <h1>
-            {existing ? "Edit" : "New"} {kind}
+            {existing ? t("Edit") : t("New")} {t(kind)}
           </h1>
           <p className="page-subtitle">
             {invoice
-              ? "Make it clear. Make it easy to get paid."
-              : "Turn your next conversation into a clear proposal."}
+              ? t("Make it clear. Make it easy to get paid.")
+              : t("Turn your next conversation into a clear proposal.")}
           </p>
         </div>
         <span className="draft-indicator">
           <span />
           {number}
-          <small>Draft</small>
+          <small>{t("Draft")}</small>
         </span>
       </div>
       <form onSubmit={submit} className="editor-layout" noValidate>
@@ -367,8 +378,8 @@ function EditorForm({
                 <UserRound size={17} />
               </span>
               <div>
-                <h2>Customer details</h2>
-                <p>Who’s the work for?</p>
+                <h2>{t("Customer details")}</h2>
+                <p>{t("Who’s the work for?")}</p>
               </div>
               <span className="section-step">01</span>
             </div>
@@ -385,21 +396,22 @@ function EditorForm({
                   <strong>
                     {values.company ||
                       values.customerName ||
-                      "Select a customer"}
+                      t("Select a customer")}
                   </strong>
                   <small>
                     {values.customerName
                       ? values.company
                         ? values.customerName
-                        : values.email || "Tap to choose a different customer"
-                      : "Choose an existing customer or add someone new"}
+                        : values.email ||
+                          t("Tap to choose a different customer")
+                      : t("Choose an existing customer or add someone new")}
                   </small>
                 </span>
                 <ChevronDown size={17} />
               </button>
               {errors.customerName ? (
                 <small className="field-error">
-                  {errors.customerName.message}
+                  {t(errors.customerName.message)}
                 </small>
               ) : null}
               <div className="customer-inline-actions">
@@ -408,42 +420,42 @@ function EditorForm({
                   onClick={() => setShowCustomerFields(!showCustomerFields)}
                 >
                   {showCustomerFields
-                    ? "Hide details"
+                    ? t("Hide details")
                     : values.customerName
-                      ? "Edit customer details"
-                      : "Enter details manually"}{" "}
+                      ? t("Edit customer details")
+                      : t("Enter details manually")}{" "}
                   <ChevronDown size={12} />
                 </button>
                 <button type="button" onClick={() => setNewCustomer(true)}>
                   <Plus size={13} />
-                  New customer
+                  {t("New customer")}
                 </button>
               </div>
               {showCustomerFields ? (
                 <div className="form-grid customer-fields">
                   <label className="field">
-                    Customer name{" "}
-                    <span className="optional-label">Optional</span>
+                    {t("Customer name")}{" "}
+                    <span className="optional-label">{t("Optional")}</span>
                     <input
                       {...register("customerName")}
                       autoComplete="name"
-                      placeholder="Full name"
+                      placeholder={t("Full name")}
                     />
                     {errors.customerName ? (
                       <small className="field-error">
-                        {errors.customerName.message}
+                        {t(errors.customerName.message)}
                       </small>
                     ) : null}
                   </label>
                   <label className="field">
-                    Company
+                    {t("Company")}
                     <input
                       {...register("company")}
                       placeholder="Optional company"
                     />
                   </label>
                   <label className="field">
-                    Email
+                    {t("Email")}
                     <input
                       type="email"
                       inputMode="email"
@@ -452,28 +464,28 @@ function EditorForm({
                     />
                     {errors.email ? (
                       <small className="field-error">
-                        {errors.email.message}
+                        {t(errors.email.message)}
                       </small>
                     ) : null}
                   </label>
                   <label className="field">
-                    Phone
+                    {t("Phone")}
                     <input
                       type="tel"
                       {...register("phone")}
-                      placeholder="Phone number"
+                      placeholder={t("Phone number")}
                     />
                   </label>
                 </div>
               ) : null}
               <div className="form-stack">
                 <label className="field installation-field">
-                  Installation / site address{" "}
+                  {t("Installation / site address")}{" "}
                   <span className="required-dot">*</span>
                   <textarea
                     rows={2}
                     {...register("siteAddress")}
-                    placeholder="Where will the work take place?"
+                    placeholder={t("Where will the work take place?")}
                     required
                     aria-required="true"
                     aria-invalid={!!errors.siteAddress}
@@ -483,18 +495,18 @@ function EditorForm({
                   />
                   {errors.siteAddress ? (
                     <small className="field-error" id="site-address-error">
-                      {errors.siteAddress.message}
+                      {t(errors.siteAddress.message)}
                     </small>
                   ) : null}
                 </label>
                 {showCustomerFields ? (
                   <label className="field field-full">
-                    Billing address{" "}
-                    <span className="optional-label">Optional</span>
+                    {t("Billing address")}{" "}
+                    <span className="optional-label">{t("Optional")}</span>
                     <textarea
                       rows={2}
                       {...register("billingAddress")}
-                      placeholder="Street address, suburb, city"
+                      placeholder={t("Street address, suburb, city")}
                     />
                   </label>
                 ) : null}
@@ -507,48 +519,57 @@ function EditorForm({
                 {invoice ? <ReceiptText size={17} /> : <FileText size={17} />}
               </span>
               <div>
-                <h2>{title} information</h2>
-                <p>The important little details.</p>
+                <h2>
+                  {t(title)}
+                  {t(" information")}
+                </h2>
+                <p>{t("The important little details.")}</p>
               </div>
               <span className="section-step">02</span>
             </div>
             <div className="form-section-body form-grid">
               <label className="field">
-                {title} number
+                {t(title)}
+                {t(" number")}
                 <input value={number} readOnly />
-                <small className="input-hint">Assigned when you save</small>
+                <small className="input-hint">
+                  {t("Assigned when you save")}
+                </small>
               </label>
               <label className="field">
-                {invoice ? "Issue" : "Quotation"} date
+                {invoice ? t("Issue") : t("Quotation")}
+                {t(" date")}
                 <input type="date" {...register("date")} />
                 {errors.date ? (
-                  <small className="field-error">{errors.date.message}</small>
-                ) : null}
-              </label>
-              <label className="field">
-                {invoice ? "Due date" : "Valid until"}{" "}
-                <span className="optional-label">Optional</span>
-                <input type="date" {...register("dueDate")} />
-                {errors.dueDate ? (
                   <small className="field-error">
-                    {errors.dueDate.message}
+                    {t(errors.date.message)}
                   </small>
                 ) : null}
               </label>
               <label className="field">
-                {invoice ? "Reference" : "Project reference"}{" "}
-                <span className="optional-label">Optional</span>
+                {invoice ? t("Due date") : t("Valid until")}{" "}
+                <span className="optional-label">{t("Optional")}</span>
+                <input type="date" {...register("dueDate")} />
+                {errors.dueDate ? (
+                  <small className="field-error">
+                    {t(errors.dueDate.message)}
+                  </small>
+                ) : null}
+              </label>
+              <label className="field">
+                {invoice ? t("Reference") : t("Project reference")}{" "}
+                <span className="optional-label">{t("Optional")}</span>
                 <input
                   {...register("paymentReference")}
-                  placeholder="Reference number"
+                  placeholder={t("Reference number")}
                 />
               </label>
               <label className="field field-full">
-                Project / pricing table heading{" "}
-                <span className="optional-label">Optional</span>
+                {t("Project / pricing table heading")}{" "}
+                <span className="optional-label">{t("Optional")}</span>
                 <input
                   {...register("projectTitle")}
-                  placeholder="e.g. POOL FENCE GLASS"
+                  placeholder={t("e.g. POOL FENCE GLASS")}
                 />
               </label>
             </div>
@@ -560,10 +581,10 @@ function EditorForm({
               </span>
               <div>
                 <h2>
-                  Services & items{" "}
+                  {t("Services & items")}{" "}
                   <small className="count-badge">{items.length}</small>
                 </h2>
-                <p>Your work, clearly itemised.</p>
+                <p>{t("Your work, clearly itemised.")}</p>
               </div>
               <span className="section-step">03</span>
             </div>
@@ -605,9 +626,13 @@ function EditorForm({
                             {itemDiscount ? (
                               <>
                                 <small className="amount-discount">
-                                  Discount {currency(-itemDiscount)}
+                                  {t("Discount ")}
+                                  {currency(-itemDiscount)}
                                 </small>
-                                <small>Net {currency(netAmount)}</small>
+                                <small>
+                                  {t("Net ")}
+                                  {currency(netAmount)}
+                                </small>
                               </>
                             ) : null}
                           </span>
@@ -615,11 +640,13 @@ function EditorForm({
                         <div className="line-item-actions">
                           <button type="button" onClick={() => setItemEdit(i)}>
                             <Pencil size={13} />
-                            Edit
+                            {t("Edit")}
                           </button>
                           <button
                             type="button"
-                            aria-label={`Remove ${item.description}`}
+                            aria-label={t("Remove {v0}", {
+                              v0: item.description,
+                            })}
                             onClick={() =>
                               setValue(
                                 "items",
@@ -629,7 +656,7 @@ function EditorForm({
                             }
                           >
                             <Trash2 size={13} />
-                            Remove
+                            {t("Remove")}
                           </button>
                         </div>
                       </div>
@@ -641,11 +668,11 @@ function EditorForm({
                   <span>
                     <Layers3 size={26} strokeWidth={1.5} />
                   </span>
-                  <strong>A clear scope starts here.</strong>
+                  <strong>{t("A clear scope starts here.")}</strong>
                   <p>
-                    Add your services, materials or installation work.
+                    {t("Add your services, materials or installation work.")}
                     <br />
-                    You set the details. We’ll handle the numbers.
+                    {t("You set the details. We’ll handle the numbers.")}
                   </p>
                 </div>
               )}
@@ -656,13 +683,15 @@ function EditorForm({
                 onClick={() => setItemEdit(-1)}
               >
                 <Plus size={17} />
-                Add item
+                {t("Add item")}
               </Button>
               {errors.items ? (
                 <small className="field-error">
-                  {errors.items.message ||
-                    errors.items.root?.message ||
-                    "Check your line items."}
+                  {t(
+                    errors.items.message ||
+                      errors.items.root?.message ||
+                      t("Check your line items."),
+                  )}
                 </small>
               ) : null}
             </div>
@@ -673,26 +702,27 @@ function EditorForm({
                 <Tag size={17} />
               </span>
               <div>
-                <h2>Discounts & GST</h2>
-                <p>Accurate down to the last cent.</p>
+                <h2>{t("Discounts & GST")}</h2>
+                <p>{t("Accurate down to the last cent.")}</p>
               </div>
               <span className="section-step">04</span>
             </div>
             <div className="form-section-body form-grid">
               <label className="field">
-                Pricing basis
+                {t("Pricing basis")}
                 <select {...register("pricingMode")}>
-                  <option value="exclusive">GST exclusive</option>
-                  <option value="inclusive">GST inclusive</option>
-                  <option value="exempt">GST exempt</option>
+                  <option value="exclusive">{t("GST exclusive")}</option>
+                  <option value="inclusive">{t("GST inclusive")}</option>
+                  <option value="exempt">{t("GST exempt")}</option>
                 </select>
                 <small className="input-hint">
-                  Saved service and item prices include GST. Use GST inclusive
-                  to keep GST within those prices.
+                  {t(
+                    "Saved service and item prices include GST. Use GST inclusive to keep GST within those prices.",
+                  )}
                 </small>
               </label>
               <label className="field">
-                GST rate (%)
+                {t("GST rate (%)")}
                 <input
                   inputMode="decimal"
                   {...register("gstRate")}
@@ -700,20 +730,20 @@ function EditorForm({
                 />
                 {errors.gstRate ? (
                   <small className="field-error">
-                    {errors.gstRate.message}
+                    {t(errors.gstRate.message)}
                   </small>
                 ) : null}
               </label>
               <label className="field">
-                Overall discount
+                {t("Overall discount")}
                 <select {...register("discountType")}>
-                  <option value="none">No discount</option>
-                  <option value="percentage">Percentage (%)</option>
-                  <option value="fixed">Fixed amount ($)</option>
+                  <option value="none">{t("No discount")}</option>
+                  <option value="percentage">{t("Percentage (%)")}</option>
+                  <option value="fixed">{t("Fixed amount ($)")}</option>
                 </select>
               </label>
               <label className="field">
-                Discount value{" "}
+                {t("Discount value")}{" "}
                 {values.discountType === "percentage" ? "(%)" : "($)"}
                 <input
                   inputMode="decimal"
@@ -722,13 +752,15 @@ function EditorForm({
                 />
                 {errors.discountValue ? (
                   <small className="field-error">
-                    {errors.discountValue.message}
+                    {t(errors.discountValue.message)}
                   </small>
                 ) : null}
               </label>
               <p className="helper-text field-full">
                 <Info size={14} />
-                Item discounts are applied first, then your overall discount.
+                {t(
+                  "Item discounts are applied first, then your overall discount.",
+                )}
               </p>
             </div>
           </section>
@@ -738,33 +770,33 @@ function EditorForm({
                 <MessageSquareText size={17} />
               </span>
               <div>
-                <h2>{invoice ? "Notes & payment" : "Notes & terms"}</h2>
-                <p>The finishing touches, in your own words.</p>
+                <h2>{invoice ? t("Notes & payment") : t("Notes & terms")}</h2>
+                <p>{t("The finishing touches, in your own words.")}</p>
               </div>
               <span className="section-step">05</span>
             </div>
             <div className="form-section-body form-grid">
               <label className="field field-full">
-                Customer notes
+                {t("Customer notes")}
                 <textarea
                   rows={3}
                   {...register("notes")}
-                  placeholder="A note for your customer…"
+                  placeholder={t("A note for your customer…")}
                 />
               </label>
               <label className="field field-full">
-                {invoice ? "Payment terms" : "Terms & conditions"}
+                {invoice ? t("Payment terms") : t("Terms & conditions")}
                 <textarea
                   rows={3}
                   {...register("terms")}
                   placeholder={
                     invoice
-                      ? "Add the agreed payment terms"
-                      : "Add the terms for this quotation"
+                      ? t("Add the agreed payment terms")
+                      : t("Add the terms for this quotation")
                   }
                 />
                 <small className="input-hint">
-                  No default terms have been assumed.
+                  {t("No default terms have been assumed.")}
                 </small>
               </label>
               {invoice ? (
@@ -773,30 +805,32 @@ function EditorForm({
                     <Landmark size={21} />
                     <div>
                       <strong>
-                        {workspace.business.bankName || "Bank account"}
+                        {workspace.business.bankName || t("Bank account")}
                       </strong>
                       <span>
                         {workspace.business.accountName ||
-                          "Account name not configured"}
+                          t("Account name not configured")}
                       </span>
                       <span>
                         {workspace.business.accountNumber ||
-                          "Account number not configured"}
+                          t("Account number not configured")}
                       </span>
                     </div>
                     <Link
                       href="/settings"
-                      aria-label="Edit business bank details"
+                      aria-label={t("Edit business bank details")}
                     >
                       <Pencil size={15} />
                     </Link>
                   </div>
                   <label className="field field-full">
-                    Additional payment instructions
+                    {t("Additional payment instructions")}
                     <textarea
                       rows={2}
                       {...register("paymentInstructions")}
-                      placeholder="Anything else your customer needs to know?"
+                      placeholder={t(
+                        "Anything else your customer needs to know?",
+                      )}
                     />
                   </label>
                 </>
@@ -808,8 +842,11 @@ function EditorForm({
           <section className="panel summary-card">
             <div className="panel-heading">
               <div>
-                <h2>{title} summary</h2>
-                <p>The numbers, all in one place.</p>
+                <h2>
+                  {t(title)}
+                  {t(" summary")}
+                </h2>
+                <p>{t("The numbers, all in one place.")}</p>
               </div>
               <span className="currency-label">NZD</span>
             </div>
@@ -817,13 +854,13 @@ function EditorForm({
               <div>
                 <span>
                   {values.pricingMode === "inclusive"
-                    ? "Subtotal (incl. GST)"
-                    : "Subtotal"}
+                    ? t("Subtotal (incl. GST)")
+                    : t("Subtotal")}
                 </span>
                 <strong>{currency(discounts?.grossSubtotalCents || 0)}</strong>
               </div>
               <div>
-                <span>Total discount</span>
+                <span>{t("Total discount")}</span>
                 <strong>
                   {currency(
                     discounts?.totalDiscountCents
@@ -834,31 +871,32 @@ function EditorForm({
               </div>
               {values.pricingMode === "inclusive" ? (
                 <div>
-                  <span>Excluding GST</span>
+                  <span>{t("Excluding GST")}</span>
                   <strong>{currency(totals?.netCents || 0)}</strong>
                 </div>
               ) : null}
               <div>
                 <span>
                   {values.pricingMode === "exempt"
-                    ? "GST (not applicable)"
+                    ? t("GST (not applicable)")
                     : `GST (${values.gstRate || 15}%)`}
                 </span>
                 <strong>{currency(totals?.gstCents || 0)}</strong>
               </div>
               <div className="summary-total">
                 <span>
-                  Total {values.pricingMode === "exempt" ? "" : "incl. GST"}
+                  {t("Total ")}
+                  {values.pricingMode === "exempt" ? "" : t("incl. GST")}
                 </span>
                 <strong>{currency(totals?.totalCents || 0)}</strong>
               </div>
             </div>
             {calculationError ? (
-              <p className="calculation-error">{calculationError}</p>
+              <p className="calculation-error">{t(calculationError)}</p>
             ) : null}
             <div className="summary-note">
               <ShieldCheck size={14} />
-              <span>Precise calculations. Professional documents.</span>
+              <span>{t("Precise calculations. Professional documents.")}</span>
             </div>
             <div className="summary-desktop-actions">
               <Button
@@ -866,7 +904,7 @@ function EditorForm({
                 disabled={isSubmitting || !!calculationError}
               >
                 <Save size={16} />
-                Save draft
+                {t("Save draft")}
               </Button>
               <Button
                 type="button"
@@ -875,7 +913,7 @@ function EditorForm({
                 disabled={isSubmitting || !!calculationError}
               >
                 <Eye size={16} />
-                Preview PDF
+                {t("Preview PDF")}
               </Button>
             </div>
           </section>
@@ -884,24 +922,26 @@ function EditorForm({
               <FileText size={19} />
             </span>
             <div>
-              <strong>Your branding, every time.</strong>
+              <strong>{t("Your branding, every time.")}</strong>
               <p>
-                PDFs follow your original JP Glass design, with your logo and
-                business details.
+                {t(
+                  "PDFs follow your original JP Glass design, with your logo and business details.",
+                )}
               </p>
             </div>
           </div>
           <p className="autosave-note">
             <span className="small-dot" />
             {autosaved
-              ? "Unsaved changes kept on this device"
-              : "Unsaved edits stay on this device"}
+              ? t("Unsaved changes kept on this device")
+              : t("Unsaved edits stay on this device")}
           </p>
         </aside>
         <div className="editor-actionbar">
           <div className="actionbar-total">
             <span>
-              Total <small>NZD</small>
+              {t("Total ")}
+              <small>NZD</small>
             </span>
             <strong>{currency(totals?.totalCents || 0)}</strong>
           </div>
@@ -912,7 +952,7 @@ function EditorForm({
               disabled={isSubmitting || !!calculationError}
             >
               <Save size={16} />
-              {isSubmitting ? "Saving…" : "Save draft"}
+              {isSubmitting ? t("Saving…") : t("Save draft")}
             </Button>
             <Button
               type="button"
@@ -920,7 +960,7 @@ function EditorForm({
               disabled={isSubmitting || !!calculationError}
             >
               <Eye size={16} />
-              Preview PDF
+              {t("Preview PDF")}
             </Button>
           </div>
         </div>
@@ -928,15 +968,15 @@ function EditorForm({
       <Sheet
         open={customerOpen}
         onOpenChange={setCustomerOpen}
-        title="Select a customer"
-        description="Find a familiar name or add someone new."
+        title={t("Select a customer")}
+        description={t("Find a familiar name or add someone new.")}
       >
         <div className="search-field">
           <Search size={18} />
           <input
             type="search"
-            aria-label="Search customers"
-            placeholder="Search name or company…"
+            aria-label={t("Search customers")}
+            placeholder={t("Search name or company…")}
             value={customerSearch}
             onChange={(e) => setCustomerSearch(e.target.value)}
           />
@@ -958,9 +998,9 @@ function EditorForm({
                     c.name ||
                     c.siteAddress ||
                     c.email ||
-                    "Unnamed customer"}
+                    t("Unnamed customer")}
                 </strong>
-                <small>{c.company ? c.name : c.email || "Customer"}</small>
+                <small>{c.company ? c.name : c.email || t("Customer")}</small>
               </span>
               {(c.name || c.company) &&
               values.customerName === c.name &&
@@ -973,7 +1013,7 @@ function EditorForm({
           ))}
         </div>
         {!customers.length ? (
-          <p className="no-results">No matching customers.</p>
+          <p className="no-results">{t("No matching customers.")}</p>
         ) : null}
         <Button
           className="full-width"
@@ -984,14 +1024,14 @@ function EditorForm({
           }}
         >
           <Plus size={16} />
-          Add new customer
+          {t("Add new customer")}
         </Button>
       </Sheet>
       <Sheet
         open={newCustomer}
         onOpenChange={setNewCustomer}
-        title="New customer"
-        description="Add their details without losing your place."
+        title={t("New customer")}
+        description={t("Add their details without losing your place.")}
       >
         <CustomerForm
           onCancel={() => setNewCustomer(false)}
@@ -1006,8 +1046,10 @@ function EditorForm({
         onOpenChange={(open) => {
           if (!open) setItemEdit(null);
         }}
-        title={itemEdit !== null && itemEdit >= 0 ? "Edit item" : "Add an item"}
-        description="A clear description. Your price. The rest adds up."
+        title={
+          itemEdit !== null && itemEdit >= 0 ? t("Edit item") : t("Add an item")
+        }
+        description={t("A clear description. Your price. The rest adds up.")}
       >
         {itemEdit !== null ? (
           <ItemEditor

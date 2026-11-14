@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "./language";
 import {
   createContext,
   useCallback,
@@ -71,6 +72,7 @@ function readLocalWorkspace() {
   return parsed;
 }
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   const [workspace, setWorkspace] = useState<Workspace>(() =>
     createWorkspace(configured),
   );
@@ -120,7 +122,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       if (user === userRef.current)
         setSyncError(
-          e instanceof Error ? e.message : "Unable to load cloud records.",
+          e instanceof Error ? e.message : t("Unable to load cloud records."),
         );
     } finally {
       if (user === userRef.current) setAuthLoading(false);
@@ -136,7 +138,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         }
       } catch {
         notify(
-          "Saved workspace could not be loaded. Your stored data has not been changed.",
+          t(
+            "Saved workspace could not be loaded. Your stored data has not been changed.",
+          ),
           true,
         );
       }
@@ -147,7 +151,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     let unsubscribe: (() => void) | undefined;
     try {
       const supabase = getSupabaseClient();
-      if (!supabase) throw new Error("Supabase configuration is missing.");
+      if (!supabase) throw new Error(t("Supabase configuration is missing."));
       clientRef.current = supabase;
       setClient(supabase);
       const receive = (
@@ -187,7 +191,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       });
     } catch (e) {
       setSyncError(
-        e instanceof Error ? e.message : "Unable to configure Supabase.",
+        e instanceof Error ? e.message : t("Unable to configure Supabase."),
       );
       setAuthLoading(false);
     }
@@ -233,7 +237,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
               !userAtRequest ||
               userAtRequest !== userRef.current
             )
-              throw new Error("Sign in before saving cloud records.");
+              throw new Error(t("Sign in before saving cloud records."));
             const saved = deleteDocument
               ? await deleteCloudDraftDocument(
                   supabase,
@@ -250,7 +254,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
                 );
             if (userAtRequest !== userRef.current)
               throw new Error(
-                "Your session changed. Sign in to review the save.",
+                t("Your session changed. Sign in to review the save."),
               );
             apply(saved);
           } else {
@@ -261,14 +265,16 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           return true;
         } catch (e) {
           const message =
-            e instanceof Error ? e.message : "Unable to save your changes.";
+            e instanceof Error ? e.message : t("Unable to save your changes.");
           if (configured) setSyncError(message);
           notify(message, true);
           if (e instanceof CloudConflictError) {
             savingRef.current = false;
             await refresh();
             notify(
-              "Another device updated this workspace. The latest records are loaded; review your changes and save again.",
+              t(
+                "Another device updated this workspace. The latest records are loaded; review your changes and save again.",
+              ),
               true,
             );
           }
@@ -303,7 +309,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         const existing = s.documents.find((d) => d.id === doc.id);
         if (existing && existing.status !== "draft")
           throw new Error(
-            "Only drafts can be edited. Duplicate this document to create a correction.",
+            t(
+              "Only drafts can be edited. Duplicate this document to create a correction.",
+            ),
           );
         const number =
           existing?.data.number ??
@@ -345,14 +353,18 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     async (empty: boolean) => {
       if (configured) {
         notify(
-          "Cloud records cannot be cleared or replaced by resetting this device.",
+          t(
+            "Cloud records cannot be cleared or replaced by resetting this device.",
+          ),
           true,
         );
         return false;
       }
       const ok = await update(() => createWorkspace(empty));
       if (ok)
-        notify(empty ? "Empty workspace ready." : "Demo workspace restored.");
+        notify(
+          empty ? t("Empty workspace ready.") : t("Demo workspace restored."),
+        );
       return ok;
     },
     [notify, update],
@@ -365,7 +377,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, [notify]);
   const importDeviceWorkspace = useCallback(async () => {
     if (!configured || role !== "admin" || !clientRef.current) {
-      notify("An administrator must sign in to import device records.", true);
+      notify(
+        t("An administrator must sign in to import device records."),
+        true,
+      );
       return false;
     }
     const work = queue.current.then(async () => {
@@ -376,7 +391,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         const local = readLocalWorkspace();
         if (!local)
           throw new Error(
-            "No device workspace was found on this website address.",
+            t("No device workspace was found on this website address."),
           );
         const saved = await saveCloudWorkspace(
           clientRef.current!,
@@ -387,16 +402,20 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         );
         if (user !== userRef.current)
           throw new Error(
-            "Your session changed. Sign in to review the import.",
+            t("Your session changed. Sign in to review the import."),
           );
         apply(saved);
         notify(
-          "Device records imported to Supabase. The original device copy is preserved.",
+          t(
+            "Device records imported to Supabase. The original device copy is preserved.",
+          ),
         );
         return true;
       } catch (e) {
         notify(
-          e instanceof Error ? e.message : "Unable to import device records.",
+          e instanceof Error
+            ? e.message
+            : t("Unable to import device records."),
           true,
         );
         return false;
@@ -456,11 +475,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           <span>
             {toast.error ? <CircleAlert size={19} /> : <Check size={19} />}
           </span>
-          <span>{toast.message}</span>
+          <span>{t(toast.message)}</span>
           <button
             className="icon-button"
             onClick={() => setToast(null)}
-            aria-label="Dismiss notification"
+            aria-label={t("Dismiss notification")}
           >
             <X size={17} />
           </button>

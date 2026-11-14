@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "./language";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, Plus } from "lucide-react";
@@ -34,6 +35,7 @@ export function ItemEditor({
   onSave: (item: ItemValues) => void;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation();
   const { workspace } = useWorkspace();
   const initialService = item?.catalogId
     ? workspace.catalog.find((entry) => entry.id === item.catalogId)
@@ -110,9 +112,9 @@ export function ItemEditor({
     const parsed = itemFormSchema.safeParse(values);
     if (parsed.success)
       total = calculate({
-        number: "PREVIEW",
+        number: t("PREVIEW"),
         date: today(),
-        customer: { name: "Preview" },
+        customer: { name: t("Preview") },
         pricingMode: "exempt",
         items: [itemFromForm(parsed.data)],
       }).totalCents;
@@ -131,7 +133,9 @@ export function ItemEditor({
         if (missing.length) {
           setError("optionSelections", {
             type: "required",
-            message: `Choose ${missing.map((group) => group.name).join(", ")}.`,
+            message: t("Choose {v0}.", {
+              v0: missing.map((group) => group.name).join(", "),
+            }),
           });
           return;
         }
@@ -139,19 +143,19 @@ export function ItemEditor({
       })}
     >
       <label className="field">
-        Service or description
+        {t("Service or description")}
         <textarea
           rows={3}
           {...register("description")}
-          placeholder="What are you supplying or installing?"
+          placeholder={t("What are you supplying or installing?")}
           aria-invalid={!!errors.description}
         />
         {errors.description ? (
-          <small className="field-error">{errors.description.message}</small>
+          <small className="field-error">{t(errors.description.message)}</small>
         ) : null}
       </label>
       <div>
-        <p className="field-label">SAVED SERVICES & ITEMS</p>
+        <p className="field-label">{t("SAVED SERVICES & ITEMS")}</p>
         <div className="service-suggestions">
           {workspace.catalog.map((entry) => (
             <button
@@ -184,8 +188,8 @@ export function ItemEditor({
         </div>
       </div>
       <p className="input-hint">
-        Choose an entry to fill its defaults.{" "}
-        <Link href="/settings/services">Manage services & items</Link>
+        {t("Choose an entry to fill its defaults.")}{" "}
+        <Link href="/settings/services">{t("Manage services & items")}</Link>
       </p>
       <div className="form-grid">
         {groups.map((group) => {
@@ -196,20 +200,24 @@ export function ItemEditor({
             <label className="field field-full" key={group.id}>
               {group.name}{" "}
               <span className="optional-label">
-                {group.required ? "Required" : "Optional"}
+                {group.required ? t("Required") : t("Optional")}
               </span>
               <select
                 value={selected?.choiceId ?? ""}
                 onChange={(event) => chooseOption(group.id, event.target.value)}
                 aria-invalid={!!errors.optionSelections}
               >
-                <option value="">Choose {group.name.toLowerCase()}</option>
+                <option value="">
+                  {t("Choose ")}
+                  {group.name.toLowerCase()}
+                </option>
                 {selected &&
                 !group.choices.some(
                   (choice) => choice.id === selected.choiceId,
                 ) ? (
                   <option value={selected.choiceId}>
-                    {selected.value} (previously selected)
+                    {selected.value}
+                    {t(" (previously selected)")}
                   </option>
                 ) : null}
                 {group.choices.map((choice) => (
@@ -230,57 +238,64 @@ export function ItemEditor({
           )
           .map((option) => (
             <p className="input-hint field-full" key={option.groupId}>
-              Saved {option.name}: {option.value}
+              {t("Saved ")}
+              {option.name}: {option.value}
             </p>
           ))}
         {errors.optionSelections ? (
           <p className="field-error field-full" role="alert">
-            {errors.optionSelections.message || "Check the selected options."}
+            {t(
+              errors.optionSelections.message ||
+                t("Check the selected options."),
+            )}
           </p>
         ) : null}
         {!groups.length && !selections.length ? (
           <label className="field field-full">
-            Colour <span className="optional-label">Optional</span>
+            {t("Colour ")}
+            <span className="optional-label">{t("Optional")}</span>
             <input
               {...register("colour")}
-              placeholder="e.g. Gunmetal"
+              placeholder={t("e.g. Gunmetal")}
               aria-invalid={!!errors.colour}
             />
             {errors.colour ? (
-              <small className="field-error">{errors.colour.message}</small>
+              <small className="field-error">{t(errors.colour.message)}</small>
             ) : null}
           </label>
         ) : null}
         {groups.length ? (
           <p className="input-hint field-full">
-            Selected options appear on your PDF. Changing a choice fills the
-            configured unit price; you can adjust it below for this project.
+            {t(
+              "Selected options appear on your PDF. Changing a choice fills the configured unit price; you can adjust it below for this project.",
+            )}
           </p>
         ) : null}
         <label className="field">
-          Quantity
+          {t("Quantity")}
           <input
             inputMode="decimal"
             {...register("quantity")}
             placeholder="1"
           />
           {errors.quantity ? (
-            <small className="field-error">{errors.quantity.message}</small>
+            <small className="field-error">{t(errors.quantity.message)}</small>
           ) : null}
         </label>
         <label className="field">
-          Unit <span className="optional-label">Optional</span>
+          {t("Unit ")}
+          <span className="optional-label">{t("Optional")}</span>
           <select {...register("unit")}>
-            <option value="">No unit</option>
-            <option value="m">Metres (m)</option>
-            <option value="m²">Square metres (m²)</option>
-            <option value="each">Each</option>
-            <option value="job">Job</option>
-            <option value="hr">Hours (hr)</option>
+            <option value="">{t("No unit")}</option>
+            <option value="m">{t("Metres (m)")}</option>
+            <option value="m²">{t("Square metres (m²)")}</option>
+            <option value="each">{t("Each")}</option>
+            <option value="job">{t("Job")}</option>
+            <option value="hr">{t("Hours (hr)")}</option>
           </select>
         </label>
         <label className="field field-full">
-          Unit price (NZD)
+          {t("Unit price (NZD)")}
           <div className="money-input">
             <span>$</span>
             <input
@@ -290,19 +305,20 @@ export function ItemEditor({
             />
           </div>
           {errors.unitPrice ? (
-            <small className="field-error">{errors.unitPrice.message}</small>
+            <small className="field-error">{t(errors.unitPrice.message)}</small>
           ) : null}
         </label>
         <label className="field">
-          Discount type
+          {t("Discount type")}
           <select {...register("discountType")}>
-            <option value="none">No discount</option>
-            <option value="percentage">Percentage (%)</option>
-            <option value="fixed">Fixed amount ($)</option>
+            <option value="none">{t("No discount")}</option>
+            <option value="percentage">{t("Percentage (%)")}</option>
+            <option value="fixed">{t("Fixed amount ($)")}</option>
           </select>
         </label>
         <label className="field">
-          Discount {values.discountType === "percentage" ? "(%)" : "(NZD)"}
+          {t("Discount ")}
+          {values.discountType === "percentage" ? "(%)" : "(NZD)"}
           <input
             inputMode="decimal"
             {...register("discountValue")}
@@ -311,23 +327,24 @@ export function ItemEditor({
           />
           {errors.discountValue ? (
             <small className="field-error">
-              {errors.discountValue.message}
+              {t(errors.discountValue.message)}
             </small>
           ) : null}
         </label>
       </div>
       <div className="item-preview-total">
         <span>
-          Line total <small>Before document discount & GST</small>
+          {t("Line total ")}
+          <small>{t("Before document discount & GST")}</small>
         </span>
         <strong>{currency(total)}</strong>
       </div>
       <div className="sheet-actions">
         <Button type="button" variant="secondary" onClick={onCancel}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button type="submit">
-          {item ? "Save changes" : "Add item"} <Check size={16} />
+          {item ? t("Save changes") : t("Add item")} <Check size={16} />
         </Button>
       </div>
     </form>

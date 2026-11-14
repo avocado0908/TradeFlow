@@ -2,6 +2,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
+import { useTranslation } from "../language";
 export function Sheet({
   open,
   onOpenChange,
@@ -19,6 +20,7 @@ export function Sheet({
   wide?: boolean;
   layout?: "form" | "preview";
 }) {
+  const { t } = useTranslation();
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -31,10 +33,13 @@ export function Sheet({
             <div>
               <Dialog.Title>{title}</Dialog.Title>
               <Dialog.Description>
-                {description || "Review the details below."}
+                {description || t("Review the details below.")}
               </Dialog.Description>
             </div>
-            <Dialog.Close className="icon-button" aria-label="Close dialog">
+            <Dialog.Close
+              className="icon-button"
+              aria-label={t("Close dialog")}
+            >
               <X size={20} />
             </Dialog.Close>
           </div>

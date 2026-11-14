@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "./language";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
@@ -23,6 +24,7 @@ import {
 } from "@/lib/model";
 import { currency } from "@/pdf/calculate";
 export function DocumentList({ kind }: { kind: Kind }) {
+  const { t } = useTranslation();
   const { workspace } = useWorkspace();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
@@ -77,27 +79,32 @@ export function DocumentList({ kind }: { kind: Kind }) {
         <div>
           <p className="eyebrow">
             {kind === "invoice"
-              ? "FROM WORK DONE TO WELL PAID"
-              : "THE START OF SOMETHING GOOD"}
+              ? t("FROM WORK DONE TO WELL PAID")
+              : t("THE START OF SOMETHING GOOD")}
           </p>
-          <h1>{kind === "invoice" ? "Invoices" : "Quotations"}</h1>
+          <h1>{kind === "invoice" ? t("Invoices") : t("Quotations")}</h1>
           <p className="page-subtitle">
             {kind === "invoice"
-              ? "Keep your work, payments and next steps in view."
-              : "Clear proposals. Confident next steps."}
+              ? t("Keep your work, payments and next steps in view.")
+              : t("Clear proposals. Confident next steps.")}
           </p>
         </div>
         <Button asChild className="header-create">
           <Link href={`${routeFor(kind)}/new`}>
             <Plus size={18} />
-            <span>New {kind}</span>
+            <span>
+              {t("New ")}
+              {t(kind)}
+            </span>
           </Link>
         </Button>
       </div>
       <div className="list-summary">
         <div>
           <span>
-            {kind === "invoice" ? "Total outstanding" : "Awaiting a response"}
+            {kind === "invoice"
+              ? t("Total outstanding")
+              : t("Awaiting a response")}
           </span>
           <strong>
             {currency(
@@ -123,7 +130,9 @@ export function DocumentList({ kind }: { kind: Kind }) {
         </div>
         <div>
           <span>
-            {kind === "invoice" ? "Draft invoices" : "Accepted quotations"}
+            {kind === "invoice"
+              ? t("Draft invoices")
+              : t("Accepted quotations")}
           </span>
           <strong>
             {
@@ -131,7 +140,7 @@ export function DocumentList({ kind }: { kind: Kind }) {
                 (d) => d.status === (kind === "invoice" ? "draft" : "accepted"),
               ).length
             }
-            <small>documents</small>
+            <small>{t("documents")}</small>
           </strong>
         </div>
       </div>
@@ -141,8 +150,8 @@ export function DocumentList({ kind }: { kind: Kind }) {
             <Search size={18} />
             <input
               type="search"
-              aria-label={`Search ${kind}s`}
-              placeholder="Search site address, number or customer…"
+              aria-label={t("Search {v0}s", { v0: t(kind) })}
+              placeholder={t("Search site address, number or customer…")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -150,7 +159,7 @@ export function DocumentList({ kind }: { kind: Kind }) {
           </div>
           <label className="sort-control">
             <SlidersHorizontal size={16} />
-            <span className="sr-only">Sort documents</span>
+            <span className="sr-only">{t("Sort documents")}</span>
             <select
               value={sort}
               onChange={(e) => {
@@ -158,13 +167,13 @@ export function DocumentList({ kind }: { kind: Kind }) {
                 setPage(1);
               }}
             >
-              <option value="newest">Newest first</option>
-              <option value="oldest">Oldest first</option>
-              <option value="amount">Highest amount</option>
+              <option value="newest">{t("Newest first")}</option>
+              <option value="oldest">{t("Oldest first")}</option>
+              <option value="amount">{t("Highest amount")}</option>
             </select>
           </label>
         </div>
-        <div className="filter-chips" aria-label="Filter by status">
+        <div className="filter-chips" aria-label={t("Filter by status")}>
           {statuses.map((status) => (
             <button
               key={status}
@@ -176,8 +185,8 @@ export function DocumentList({ kind }: { kind: Kind }) {
               aria-pressed={filter === status}
             >
               {status === "all"
-                ? "All documents"
-                : status.charAt(0).toUpperCase() + status.slice(1)}
+                ? t("All documents")
+                : t(status.charAt(0).toUpperCase() + status.slice(1))}
               <span>
                 {status === "all"
                   ? all.length
@@ -204,13 +213,16 @@ export function DocumentList({ kind }: { kind: Kind }) {
             </span>
             <h3>
               {search || filter !== "all"
-                ? "No matching documents"
-                : `No ${kind}s yet`}
+                ? t("No matching documents")
+                : t("No {v0}s yet", { v0: t(kind) })}
             </h3>
             <p>
               {search || filter !== "all"
-                ? "Try another search or change the filters."
-                : `Create your first ${kind} and keep your next project moving.`}
+                ? t("Try another search or change the filters.")
+                : t(
+                    "Create your first {v0} and keep your next project moving.",
+                    { v0: t(kind) },
+                  )}
             </p>
             {search || filter !== "all" ? (
               <Button
@@ -220,12 +232,14 @@ export function DocumentList({ kind }: { kind: Kind }) {
                   setFilter("all");
                 }}
               >
-                Clear filters
+                {t("Clear filters")}
               </Button>
             ) : (
               <Button asChild>
                 <Link href={`${routeFor(kind)}/new`}>
-                  <Plus size={17} /> New {titleFor(kind).toLowerCase()}
+                  <Plus size={17} />
+                  {t(" New ")}
+                  {t(titleFor(kind).toLowerCase())}
                 </Link>
               </Button>
             )}
@@ -234,13 +248,17 @@ export function DocumentList({ kind }: { kind: Kind }) {
         <div className="pagination">
           <span>
             {filtered.length
-              ? `${(page - 1) * 10 + 1}–${Math.min(page * 10, filtered.length)} of ${filtered.length}`
-              : "0 documents"}
+              ? t("{v0}–{v1} of {v2}", {
+                  v0: (page - 1) * 10 + 1,
+                  v1: Math.min(page * 10, filtered.length),
+                  v2: filtered.length,
+                })
+              : t("0 documents")}
           </span>
           <div>
             <button
               className="icon-button"
-              aria-label="Previous page"
+              aria-label={t("Previous page")}
               disabled={page === 1}
               onClick={() => setPage(page - 1)}
             >
@@ -251,7 +269,7 @@ export function DocumentList({ kind }: { kind: Kind }) {
             </span>
             <button
               className="icon-button"
-              aria-label="Next page"
+              aria-label={t("Next page")}
               disabled={page >= pages}
               onClick={() => setPage(page + 1)}
             >

@@ -28,6 +28,11 @@ npm run dev
 
 Open **http://127.0.0.1:3000**. With no Supabase configuration, the device-local workspace runs without external accounts. To enable shared cloud records and staff sign-in, follow [Supabase setup](docs/SUPABASE_SETUP.md).
 
+Use the header language selector to switch between **English** and **中文 (Simplified Chinese)**.
+The choice is saved in this browser and works with light or dark mode. Interface labels, actions,
+date displays and common validation messages are translated; entered customer/service data and
+exported PDF documents retain their original content. Switching languages preserves in-progress forms.
+
 To build the exact GitHub project-path export locally:
 
 ```sh

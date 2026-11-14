@@ -1,3 +1,5 @@
+"use client";
+import { useTranslation } from "./language";
 import Link from "next/link";
 
 export function SettingsNavigation({
@@ -5,19 +7,20 @@ export function SettingsNavigation({
 }: {
   active: "business" | "services";
 }) {
+  const { t } = useTranslation();
   return (
-    <nav className="settings-navigation" aria-label="Settings sections">
+    <nav className="settings-navigation" aria-label={t("Settings sections")}>
       <Link
         href="/settings"
         aria-current={active === "business" ? "page" : undefined}
       >
-        Business settings
+        {t("Business settings")}
       </Link>
       <Link
         href="/settings/services"
         aria-current={active === "services" ? "page" : undefined}
       >
-        Services & Items
+        {t("Services & Items")}
       </Link>
     </nav>
   );

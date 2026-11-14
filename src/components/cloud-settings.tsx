@@ -1,10 +1,12 @@
 "use client";
+import { useTranslation } from "./language";
 import { useState } from "react";
 import { Cloud, HardDrive, RefreshCw, LogOut, UploadCloud } from "lucide-react";
 import { useWorkspace } from "./workspace-provider";
 import { Button } from "./ui/button";
 import { Sheet } from "./ui/sheet";
 export function CloudSettings() {
+  const { t } = useTranslation();
   const {
     storage,
     staffEmail,
@@ -25,34 +27,38 @@ export function CloudSettings() {
         <div>
           <h2>
             {storage === "supabase"
-              ? "Shared Supabase database"
-              : "Saved on this device"}
+              ? t("Shared Supabase database")
+              : t("Saved on this device")}
           </h2>
           <p>
             {storage === "supabase"
-              ? `${staffEmail} · ${canManageSettings ? "Administrator" : "Staff"}`
-              : "Cloud storage is not configured yet. Your existing browser records are preserved."}
+              ? `${staffEmail} · ${canManageSettings ? t("Administrator") : t("Staff")}`
+              : t(
+                  "Cloud storage is not configured yet. Your existing browser records are preserved.",
+                )}
           </p>
         </div>
         <span className={`cloud-state ${syncError ? "cloud-state-error" : ""}`}>
           {storage === "supabase"
             ? saving
-              ? "Saving…"
+              ? t("Saving…")
               : syncError
-                ? "Needs attention"
-                : "Connected"
-            : "Local only"}
+                ? t("Needs attention")
+                : t("Connected")
+            : t("Local only")}
         </span>
       </div>
       {storage === "supabase" ? (
         <>
           <p className="cloud-settings-description">
-            Customers, quotations, invoices and payments are saved to
-            PostgreSQL. Unsaved form edits remain on this device.
+            {t(
+              "Customers, quotations, invoices and payments are saved to PostgreSQL. Unsaved form edits remain on this device.",
+            )}
           </p>
           {syncError ? (
             <p role="alert" className="field-error">
-              {syncError} Your changes have not been confirmed as saved.
+              {t(syncError)}
+              {t(" Your changes have not been confirmed as saved.")}
             </p>
           ) : null}
           <div className="cloud-settings-actions">
@@ -64,7 +70,7 @@ export function CloudSettings() {
               disabled={saving}
             >
               <RefreshCw size={16} />
-              Refresh records
+              {t("Refresh records")}
             </Button>
             <Button
               variant="secondary"
@@ -74,7 +80,7 @@ export function CloudSettings() {
               disabled={saving}
             >
               <LogOut size={16} />
-              Sign out
+              {t("Sign out")}
             </Button>
             {canManageSettings && empty ? (
               <Button
@@ -83,7 +89,7 @@ export function CloudSettings() {
                 onClick={() => setImportOpen(true)}
               >
                 <UploadCloud size={16} />
-                Import this device’s records
+                {t("Import this device’s records")}
               </Button>
             ) : null}
           </div>
@@ -92,14 +98,15 @@ export function CloudSettings() {
       <Sheet
         open={importOpen}
         onOpenChange={setImportOpen}
-        title="Import device records into Supabase?"
-        description="An administrator can import into an empty cloud workspace."
+        title={t("Import device records into Supabase?")}
+        description={t(
+          "An administrator can import into an empty cloud workspace.",
+        )}
       >
         <p className="confirmation-description">
-          This copies all customers, documents, payments, settings and catalogue
-          entries saved in this browser into your Supabase database. It includes
-          any demo records still present. Check your device backup first. The
-          original browser copy is kept.
+          {t(
+            "This copies all customers, documents, payments, settings and catalogue entries saved in this browser into your Supabase database. It includes any demo records still present. Check your device backup first. The original browser copy is kept.",
+          )}
         </p>
         <div className="sheet-actions">
           <Button
@@ -107,7 +114,7 @@ export function CloudSettings() {
             disabled={saving}
             onClick={() => setImportOpen(false)}
           >
-            Go back
+            {t("Go back")}
           </Button>
           <Button
             disabled={saving}
@@ -115,7 +122,7 @@ export function CloudSettings() {
               if (await importDeviceWorkspace()) setImportOpen(false);
             }}
           >
-            {saving ? "Importing…" : "Import device records"}
+            {saving ? t("Importing…") : t("Import device records")}
           </Button>
         </div>
       </Sheet>

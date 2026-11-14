@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "./language";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { DocumentDetail } from "./document-detail";
@@ -12,12 +13,16 @@ export function DocumentRoute({
   kind: Kind;
   edit?: boolean;
 }) {
+  const { t } = useTranslation();
   const id = useSearchParams().get("id");
   if (!id)
     return (
       <div className="empty-state">
-        <h1>Select a document</h1>
-        <Link href={`/${kind}s/`}>Back to {kind}s</Link>
+        <h1>{t("Select a document")}</h1>
+        <Link href={`/${t(kind === "invoice" ? "Invoices" : "Quotations")}/`}>
+          {t("Back to ")}
+          {t(kind === "invoice" ? "Invoices" : "Quotations")}
+        </Link>
       </div>
     );
   return edit ? (
@@ -27,12 +32,13 @@ export function DocumentRoute({
   );
 }
 export function CustomerRoute() {
+  const { t } = useTranslation();
   const id = useSearchParams().get("id");
   if (!id)
     return (
       <div className="empty-state">
-        <h1>Select a customer</h1>
-        <Link href="/customers/">Back to customers</Link>
+        <h1>{t("Select a customer")}</h1>
+        <Link href="/customers/">{t("Back to customers")}</Link>
       </div>
     );
   return <CustomerDetail id={id} />;

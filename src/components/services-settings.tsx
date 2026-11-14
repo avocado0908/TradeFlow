@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "./language";
 
 import { useState } from "react";
 import {
@@ -24,6 +25,7 @@ import { Sheet } from "./ui/sheet";
 import { CatalogForm } from "./catalog-form";
 
 export function ServicesSettings() {
+  const { t } = useTranslation();
   const { workspace, update, notify, storage, saving, canManageSettings } =
     useWorkspace();
   const [search, setSearch] = useState("");
@@ -49,7 +51,7 @@ export function ServicesSettings() {
       id: editing && editing !== "new" ? editing.id : crypto.randomUUID(),
     };
     if (!canManageSettings) {
-      notify("Only administrators can change the catalogue.", true);
+      notify(t("Only administrators can change the catalogue."), true);
       return;
     }
     if (
@@ -64,7 +66,7 @@ export function ServicesSettings() {
       }))
     ) {
       setEditing(null);
-      notify("Service or item saved.");
+      notify(t("Service or item saved."));
     }
   }
 
@@ -72,15 +74,17 @@ export function ServicesSettings() {
     <div>
       <div className="page-heading">
         <div>
-          <p className="eyebrow">YOUR WORK, READY TO QUOTE</p>
-          <h1>Services & Items</h1>
+          <p className="eyebrow">{t("YOUR WORK, READY TO QUOTE")}</p>
+          <h1>{t("Services & Items")}</h1>
           <p className="page-subtitle">
-            Save the details you use on every quotation and invoice.
+            {t("Save the details you use on every quotation and invoice.")}
           </p>
         </div>
         <span className="settings-local-pill">
           <MonitorSmartphone size={14} />
-          {storage === "supabase" ? "Supabase workspace" : "Local workspace"}
+          {storage === "supabase"
+            ? t("Supabase workspace")
+            : t("Local workspace")}
         </span>
       </div>
       <SettingsNavigation active="services" />
@@ -88,12 +92,13 @@ export function ServicesSettings() {
         <div className="panel-heading">
           <div>
             <h2>
-              Your catalogue{" "}
+              {t("Your catalogue")}{" "}
               <span className="count-badge">{workspace.catalog.length}</span>
             </h2>
             <p>
-              Set default quantities, units and GST-inclusive prices. Adjust them
-              for each project.
+              {t(
+                "Set default quantities, units and GST-inclusive prices. Adjust them for each project.",
+              )}
             </p>
           </div>
           <Button
@@ -101,7 +106,7 @@ export function ServicesSettings() {
             onClick={() => setEditing("new")}
           >
             <Plus size={16} />
-            Add service or item
+            {t("Add service or item")}
           </Button>
         </div>
         <div className="catalog-toolbar">
@@ -109,13 +114,13 @@ export function ServicesSettings() {
             <Search size={18} />
             <input
               type="search"
-              aria-label="Search services and items"
-              placeholder="Search services & items…"
+              aria-label={t("Search services and items")}
+              placeholder={t("Search services & items…")}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
           </div>
-          <div className="filter-chips" aria-label="Filter catalogue">
+          <div className="filter-chips" aria-label={t("Filter catalogue")}>
             {(["all", "service", "item"] as const).map((type) => (
               <button
                 key={type}
@@ -125,10 +130,10 @@ export function ServicesSettings() {
                 onClick={() => setFilter(type)}
               >
                 {type === "all"
-                  ? "All"
+                  ? t("All")
                   : type === "service"
-                    ? "Services"
-                    : "Items"}
+                    ? t("Services")
+                    : t("Items")}
               </button>
             ))}
           </div>
@@ -148,20 +153,21 @@ export function ServicesSettings() {
                   </p>
                 ))}
                 <p>
-                  {entry.type === "service" ? "Service" : "Item"} · Default
-                  quantity: {entry.quantity}
+                  {entry.type === "service" ? t("Service") : t("Item")}
+                  {t(" · Default quantity: ")}
+                  {entry.quantity}
                   {entry.unit ? ` ${entry.unit}` : ""}
                 </p>
               </div>
               <div className="catalog-price">
                 <strong>
                   {entry.unitPrice === ""
-                    ? "Price not set"
+                    ? t("Price not set")
                     : currency(toCents(entry.unitPrice))}
                 </strong>
                 <small>
                   {entry.unitPrice === ""
-                    ? "Enter when quoting"
+                    ? t("Enter when quoting")
                     : `NZD${entry.unit ? ` / ${entry.unit}` : " / unit"}`}
                 </small>
               </div>
@@ -170,7 +176,7 @@ export function ServicesSettings() {
                   variant="ghost"
                   size="icon"
                   disabled={!canManageSettings || saving}
-                  aria-label={`Edit ${itemDescription(entry)}`}
+                  aria-label={t("Edit {v0}", { v0: itemDescription(entry) })}
                   onClick={() => setEditing(entry)}
                 >
                   <Pencil size={16} />
@@ -179,7 +185,7 @@ export function ServicesSettings() {
                   variant="ghost"
                   size="icon"
                   disabled={!canManageSettings || saving}
-                  aria-label={`Delete ${itemDescription(entry)}`}
+                  aria-label={t("Delete {v0}", { v0: itemDescription(entry) })}
                   onClick={() => setDeleting(entry)}
                 >
                   <Trash2 size={16} />
@@ -193,28 +199,30 @@ export function ServicesSettings() {
             <Package size={30} />
             <h3>
               {workspace.catalog.length
-                ? "No matching services or items"
-                : "Build your catalogue"}
+                ? t("No matching services or items")
+                : t("Build your catalogue")}
             </h3>
             <p>
               {workspace.catalog.length
-                ? "Try another search or filter."
-                : "Add your first service or item to speed up your next document."}
+                ? t("Try another search or filter.")
+                : t(
+                    "Add your first service or item to speed up your next document.",
+                  )}
             </p>
             <Button
               disabled={!canManageSettings || saving}
               onClick={() => setEditing("new")}
             >
               <Plus size={16} />
-              Add service or item
+              {t("Add service or item")}
             </Button>
           </div>
         ) : null}
       </section>
       <p className="catalog-note">
-        All service, item and option prices include GST. New quotations and
-        invoices default to GST inclusive. Updating your catalogue keeps existing
-        document lines unchanged.
+        {t(
+          "All service, item and option prices include GST. New quotations and invoices default to GST inclusive. Updating your catalogue keeps existing document lines unchanged.",
+        )}
       </p>
       <Sheet
         open={editing !== null}
@@ -223,9 +231,13 @@ export function ServicesSettings() {
           if (!open) setEditing(null);
         }}
         title={
-          editing === "new" ? "Add service or item" : "Edit service or item"
+          editing === "new"
+            ? t("Add service or item")
+            : t("Edit service or item")
         }
-        description="Save a reusable starting point for quotations and invoices."
+        description={t(
+          "Save a reusable starting point for quotations and invoices.",
+        )}
       >
         {editing !== null ? (
           <CatalogForm
@@ -241,16 +253,19 @@ export function ServicesSettings() {
         onOpenChange={(open) => {
           if (!open) setDeleting(null);
         }}
-        title="Delete service or item?"
-        description="Existing quotations and invoices will keep their original line items."
+        title={t("Delete service or item?")}
+        description={t(
+          "Existing quotations and invoices will keep their original line items.",
+        )}
       >
         <p className="confirmation-description">
-          Remove “{deleting ? itemDescription(deleting) : ""}” from your
-          catalogue?
+          {t("Remove “")}
+          {deleting ? itemDescription(deleting) : ""}
+          {t("” from your catalogue?")}
         </p>
         <div className="sheet-actions">
           <Button variant="secondary" onClick={() => setDeleting(null)}>
-            Keep entry
+            {t("Keep entry")}
           </Button>
           <Button
             variant="destructive"
@@ -266,11 +281,11 @@ export function ServicesSettings() {
                 }))
               ) {
                 setDeleting(null);
-                notify("Catalogue entry deleted.");
+                notify(t("Catalogue entry deleted."));
               }
             }}
           >
-            Delete entry
+            {t("Delete entry")}
           </Button>
         </div>
       </Sheet>

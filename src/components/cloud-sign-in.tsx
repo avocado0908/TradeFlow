@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation, LanguageSelector } from "./language";
 import Image from "next/image";
 import { useState } from "react";
 import {
@@ -29,6 +30,7 @@ export function CloudSignIn({
   onRetry: () => void;
   onSignOut: () => void;
 }) {
+  const { t } = useTranslation();
   const [address, setAddress] = useState("");
   const [password, setPassword] = useState("");
   const [method, setMethod] = useState<"password" | "link">("password");
@@ -38,6 +40,7 @@ export function CloudSignIn({
   return (
     <main className="cloud-sign-in">
       <div className="auth-theme-toggle">
+        <LanguageSelector />
         <ThemeToggle />
       </div>
       <div className="cloud-auth-brand">
@@ -49,7 +52,7 @@ export function CloudSignIn({
           alt="JP Glass"
         />
         <span>
-          JP Glass Manager<small>YOUR SHARED WORKSPACE</small>
+          JP Glass Manager<small>{t("YOUR SHARED WORKSPACE")}</small>
         </span>
       </div>
       <section className="panel cloud-auth-card">
@@ -58,37 +61,39 @@ export function CloudSignIn({
         </span>
         <h1>
           {loading
-            ? "Opening your workspace…"
+            ? t("Opening your workspace…")
             : email
-              ? "Your cloud workspace"
-              : "Welcome back."}
+              ? t("Your cloud workspace")
+              : t("Welcome back.")}
         </h1>
         <p>
           {loading
-            ? "Restoring your secure staff session."
+            ? t("Restoring your secure staff session.")
             : email
-              ? `Signed in as ${email}`
-              : "Sign in to access JP Glass customers, quotations, invoices and payments across your devices."}
+              ? t("Signed in as {v0}", { v0: email })
+              : t(
+                  "Sign in to access JP Glass customers, quotations, invoices and payments across your devices.",
+                )}
         </p>
         {loading ? (
           <div className="page-loading">
             <span className="loading-orbit" />
-            Connecting to Supabase…
+            {t("Connecting to Supabase…")}
           </div>
         ) : email ? (
           <>
             <div className="inline-notice">
               <ShieldCheck size={18} />
-              <p>{error || "Loading your cloud records."}</p>
+              <p>{error || t("Loading your cloud records.")}</p>
             </div>
             <div className="sheet-actions">
               <Button onClick={onRetry}>
                 <RefreshCw size={16} />
-                Try again
+                {t("Try again")}
               </Button>
               <Button variant="secondary" onClick={onSignOut}>
                 <LogOut size={16} />
-                Sign out
+                {t("Sign out")}
               </Button>
             </div>
           </>
@@ -119,7 +124,7 @@ export function CloudSignIn({
                 else setPassword("");
               } catch (e) {
                 setSendError(
-                  e instanceof Error ? e.message : "Unable to sign in.",
+                  e instanceof Error ? e.message : t("Unable to sign in."),
                 );
               } finally {
                 setSending(false);
@@ -127,7 +132,7 @@ export function CloudSignIn({
             }}
           >
             <label className="field">
-              Staff email
+              {t("Staff email")}
               <input
                 type="email"
                 value={address}
@@ -136,14 +141,14 @@ export function CloudSignIn({
                   setSent(false);
                 }}
                 autoComplete="email"
-                placeholder="Your authorised staff email"
+                placeholder={t("Your authorised staff email")}
                 required
                 disabled={!client || sending}
               />
             </label>
             {method === "password" ? (
               <label className="field">
-                Password
+                {t("Password")}
                 <input
                   type="password"
                   autoComplete="current-password"
@@ -159,14 +164,15 @@ export function CloudSignIn({
               <div className="inline-notice">
                 <Mail size={18} />
                 <p>
-                  If this email belongs to an enrolled staff account, a sign-in
-                  link is on its way. Open it on this device.
+                  {t(
+                    "If this email belongs to an enrolled staff account, a sign-in link is on its way. Open it on this device.",
+                  )}
                 </p>
               </div>
             ) : null}
             {error || sendError ? (
               <p role="alert" className="field-error">
-                {sendError || error}
+                {t(sendError || error)}
               </p>
             ) : null}
             <Button type="submit" disabled={!client || sending || sent}>
@@ -179,13 +185,13 @@ export function CloudSignIn({
               )}{" "}
               {sending
                 ? method === "password"
-                  ? "Signing in…"
-                  : "Sending…"
+                  ? t("Signing in…")
+                  : t("Sending…")
                 : sent
-                  ? "Check your email"
+                  ? t("Check your email")
                   : method === "password"
-                    ? "Sign in"
-                    : "Email me a sign-in link"}
+                    ? t("Sign in")
+                    : t("Email me a sign-in link")}
               <ArrowRight size={16} />
             </Button>
             <button
@@ -200,18 +206,18 @@ export function CloudSignIn({
               }}
             >
               {method === "password"
-                ? "Email me a sign-in link instead"
-                : "Use a password instead"}
+                ? t("Email me a sign-in link instead")
+                : t("Use a password instead")}
             </button>
             <p className="cloud-auth-footnote">
               <ShieldCheck size={14} />
-              Access is limited to staff enrolled by your administrator.
+              {t("Access is limited to staff enrolled by your administrator.")}
             </p>
           </form>
         )}
       </section>
       <p className="cloud-auth-bottom">
-        Your customer records are stored in your Supabase database.
+        {t("Your customer records are stored in your Supabase database.")}
       </p>
     </main>
   );

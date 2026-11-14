@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "./language";
 
 import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
@@ -36,12 +37,13 @@ function subscribe(listener: () => void) {
 }
 
 export function ThemeToggle() {
+  const { t } = useTranslation();
   const dark = useSyncExternalStore(
     subscribe,
     () => document.documentElement.dataset.theme === "dark",
     () => false,
   );
-  const label = dark ? "Switch to light mode" : "Switch to dark mode";
+  const label = dark ? t("Switch to light mode") : t("Switch to dark mode");
   return (
     <button
       type="button"

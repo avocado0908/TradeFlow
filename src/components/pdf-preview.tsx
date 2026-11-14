@@ -1,10 +1,15 @@
 "use client";
+import { useTranslation, TranslatedText } from "./language";
 import { useEffect, useState } from "react";
 import { assetPath } from "@/lib/paths";
 import dynamic from "next/dynamic";
 const PDFCanvas = dynamic(() => import("./pdf-canvas"), {
   ssr: false,
-  loading: () => <div className="pdf-canvas-loading">Loading the preview…</div>,
+  loading: () => (
+    <div className="pdf-canvas-loading">
+      <TranslatedText text="Loading the preview…" />
+    </div>
+  ),
 });
 import { Download, ExternalLink, FileText, RefreshCw } from "lucide-react";
 import { Sheet } from "./ui/sheet";
@@ -54,6 +59,7 @@ export function PDFPreview({
   doc: BusinessDocument;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const [blob, setBlob] = useState<Blob | null>(null);
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
@@ -73,7 +79,9 @@ export function PDFPreview({
       })
       .catch((e) => {
         if (!abort.signal.aborted)
-          setError(e instanceof Error ? e.message : "Unable to generate PDF.");
+          setError(
+            e instanceof Error ? e.message : t("Unable to generate PDF."),
+          );
       });
     return () => {
       abort.abort();
@@ -86,8 +94,10 @@ export function PDFPreview({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title="PDF preview"
-      description={`${doc.data.number} · Original JP Glass document design`}
+      title={t("PDF preview")}
+      description={t("{v0} · Original JP Glass document design", {
+        v0: doc.data.number,
+      })}
       wide
       layout="preview"
     >
@@ -95,11 +105,11 @@ export function PDFPreview({
         {error ? (
           <div className="empty-state">
             <FileText size={30} />
-            <h3>We couldn’t prepare this PDF.</h3>
+            <h3>{t("We couldn’t prepare this PDF.")}</h3>
             <p>{error}</p>
             <Button onClick={() => setRetry(retry + 1)}>
               <RefreshCw size={15} />
-              Try again
+              {t("Try again")}
             </Button>
           </div>
         ) : url ? (
@@ -107,8 +117,10 @@ export function PDFPreview({
             <div className="pdf-mobile-hint">
               <FileText size={18} />
               <p>
-                Your PDF is ready.
-                <small>On a phone, use “Open PDF” for the best view.</small>
+                {t("Your PDF is ready.")}
+                <small>
+                  {t("On a phone, use “Open PDF” for the best view.")}
+                </small>
               </p>
             </div>
             <div className="pdf-canvas-container">
@@ -118,7 +130,7 @@ export function PDFPreview({
               <Button asChild variant="secondary">
                 <a href={url} target="_blank" rel="noopener noreferrer">
                   <ExternalLink size={16} />
-                  Open PDF
+                  {t("Open PDF")}
                 </a>
               </Button>
               <Button
@@ -127,15 +139,15 @@ export function PDFPreview({
                 }}
               >
                 <Download size={16} />
-                Download PDF
+                {t("Download PDF")}
               </Button>
             </div>
           </>
         ) : (
           <div className="empty-state">
             <span className="loading-orbit" />
-            <h3>Preparing your document…</h3>
-            <p>Checking the numbers and putting everything in place.</p>
+            <h3>{t("Preparing your document…")}</h3>
+            <p>{t("Checking the numbers and putting everything in place.")}</p>
           </div>
         )}
       </div>

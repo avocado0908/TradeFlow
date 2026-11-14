@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "./language";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -24,6 +25,7 @@ export function CustomerForm({
   onSaved: (customer: Customer) => void;
   onCancel?: () => void;
 }) {
+  const { t } = useTranslation();
   const { saveCustomer, notify } = useWorkspace();
   const {
     register,
@@ -47,34 +49,36 @@ export function CustomerForm({
       onSubmit={handleSubmit(async (values) => {
         const c = { ...values, id: customer?.id || crypto.randomUUID() };
         if (await saveCustomer(c)) {
-          notify(customer ? "Customer updated." : "Customer added.");
+          notify(customer ? t("Customer updated.") : t("Customer added."));
           onSaved(c);
         }
       })}
     >
       <div className="form-grid">
         <label className="field field-full">
-          Customer name <span className="optional-label">Optional</span>
+          {t("Customer name ")}
+          <span className="optional-label">{t("Optional")}</span>
           <input
             autoComplete="name"
             {...register("name")}
-            placeholder="Full name"
+            placeholder={t("Full name")}
             aria-invalid={!!errors.name}
           />
           {errors.name ? (
-            <small className="field-error">{errors.name.message}</small>
+            <small className="field-error">{t(errors.name.message)}</small>
           ) : null}
         </label>
         <label className="field field-full">
-          Company <span className="optional-label">Optional</span>
+          {t("Company ")}
+          <span className="optional-label">{t("Optional")}</span>
           <input
             {...register("company")}
-            placeholder="Company name"
+            placeholder={t("Company name")}
             autoComplete="organization"
           />
         </label>
         <label className="field">
-          Email
+          {t("Email")}
           <input
             type="email"
             inputMode="email"
@@ -83,58 +87,59 @@ export function CustomerForm({
             autoComplete="email"
           />
           {errors.email ? (
-            <small className="field-error">{errors.email.message}</small>
+            <small className="field-error">{t(errors.email.message)}</small>
           ) : null}
         </label>
         <label className="field">
-          Phone
+          {t("Phone")}
           <input
             type="tel"
             inputMode="tel"
             {...register("phone")}
-            placeholder="Phone number"
+            placeholder={t("Phone number")}
             autoComplete="tel"
           />
         </label>
         <label className="field field-full">
-          Installation address
+          {t("Installation address")}
           <textarea
             rows={2}
             {...register("siteAddress")}
-            placeholder="Where will the work take place?"
+            placeholder={t("Where will the work take place?")}
           />
         </label>
         <label className="field field-full">
-          Billing address <span className="optional-label">Optional</span>
+          {t("Billing address ")}
+          <span className="optional-label">{t("Optional")}</span>
           <textarea
             rows={2}
             {...register("billingAddress")}
-            placeholder="Street address, suburb, city"
+            placeholder={t("Street address, suburb, city")}
             autoComplete="street-address"
           />
         </label>
         <label className="field field-full">
-          Internal notes{" "}
-          <span className="optional-label">Not shown on PDFs</span>
+          {t("Internal notes")}{" "}
+          <span className="optional-label">{t("Not shown on PDFs")}</span>
           <textarea
             rows={2}
             {...register("notes")}
-            placeholder="Anything useful to remember"
+            placeholder={t("Anything useful to remember")}
           />
         </label>
       </div>
       <div className="sheet-actions">
         {onCancel ? (
           <Button variant="secondary" type="button" onClick={onCancel}>
-            Cancel
+            {t("Cancel")}
           </Button>
         ) : null}
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting
-            ? "Saving…"
+            ? t("Saving…")
             : customer
-              ? "Save customer"
-              : "Add customer"}
+              ? t("Save customer")
+              : t("Add customer")}
         </Button>
       </div>
     </form>
