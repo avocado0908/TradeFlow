@@ -25,6 +25,7 @@ import {
 import { Sheet } from "@/components/ui/sheet";
 import { useWorkspace } from "./workspace-provider";
 import { cn } from "@/lib/utils";
+import { ThemeToggle } from "./theme-toggle";
 const nav = [
   {
     label: "Overview",
@@ -193,6 +194,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>
           </Link>
           <div className="topbar-right">
+            <ThemeToggle />
             {storage === "supabase" ? (
               <button
                 className={`environment-badge cloud-refresh ${syncError ? "cloud-sync-error" : ""}`}

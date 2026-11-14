@@ -13,6 +13,7 @@ import {
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { assetPath, basePath } from "@/lib/paths";
 import { Button } from "./ui/button";
+import { ThemeToggle } from "./theme-toggle";
 export function CloudSignIn({
   client,
   email,
@@ -36,6 +37,9 @@ export function CloudSignIn({
   const [sendError, setSendError] = useState("");
   return (
     <main className="cloud-sign-in">
+      <div className="auth-theme-toggle">
+        <ThemeToggle />
+      </div>
       <div className="cloud-auth-brand">
         <Image
           src={assetPath("/jpglass-logo.png")}
