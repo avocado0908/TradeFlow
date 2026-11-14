@@ -97,7 +97,7 @@ export function ServicesSettings() {
             </h2>
             <p>
               {t(
-                "Set default quantities, units and GST-inclusive prices. Adjust them for each project.",
+                "Set default quantities, units and GST-exclusive prices. Adjust them for each project.",
               )}
             </p>
           </div>
@@ -221,7 +221,7 @@ export function ServicesSettings() {
       </section>
       <p className="catalog-note">
         {t(
-          "All service, item and option prices include GST. New quotations and invoices default to GST inclusive. Updating your catalogue keeps existing document lines unchanged.",
+          "All service, item and option prices exclude GST. New quotations and invoices default to GST exclusive. Updating your catalogue keeps existing document lines unchanged.",
         )}
       </p>
       <Sheet

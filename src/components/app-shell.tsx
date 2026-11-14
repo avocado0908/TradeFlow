@@ -23,6 +23,7 @@ import {
   Cloud,
   RefreshCw,
   CalendarDays,
+  Files,
 } from "lucide-react";
 import { Sheet } from "@/components/ui/sheet";
 import { useWorkspace } from "./workspace-provider";
@@ -68,6 +69,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     useWorkspace();
   const [create, setCreate] = useState(false);
   const [more, setMore] = useState(false);
+  const [documentsMenu, setDocumentsMenu] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const active = (href: string) =>
     (href === "/dashboard" && path === "/") || path.startsWith(href);
@@ -290,14 +292,19 @@ export function AppShell({ children }: { children: ReactNode }) {
           <LayoutDashboard />
           <span>{t("Home")}</span>
         </Link>
-        <Link
-          href="/quotations"
-          className={cn("bottom-link", active("/quotations") && "active")}
-          aria-current={active("/quotations") ? "page" : undefined}
+        <button
+          type="button"
+          className={cn(
+            "bottom-link",
+            (active("/quotations") || active("/invoices")) && "active",
+          )}
+          onClick={() => setDocumentsMenu(true)}
+          aria-haspopup="dialog"
+          aria-expanded={documentsMenu}
         >
-          <FileText />
-          <span>{t("Quotations")}</span>
-        </Link>
+          <Files />
+          <span>{t("Doc")}</span>
+        </button>
         <button
           className="bottom-create"
           onClick={() => setCreate(true)}
@@ -309,20 +316,17 @@ export function AppShell({ children }: { children: ReactNode }) {
           <small>{t("Create")}</small>
         </button>
         <Link
-          href="/invoices"
-          className={cn("bottom-link", active("/invoices") && "active")}
-          aria-current={active("/invoices") ? "page" : undefined}
+          href="/calendar"
+          className={cn("bottom-link", active("/calendar") && "active")}
+          aria-current={active("/calendar") ? "page" : undefined}
         >
-          <ReceiptText />
-          <span>{t("Invoices")}</span>
+          <CalendarDays />
+          <span>{t("Calendar")}</span>
         </Link>
         <button
           className={cn(
             "bottom-link",
-            (active("/customers") ||
-              active("/settings") ||
-              active("/calendar")) &&
-              "active",
+            (active("/customers") || active("/settings")) && "active",
           )}
           onClick={() => setMore(true)}
         >
@@ -330,6 +334,29 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span>{t("More")}</span>
         </button>
       </nav>
+      <Sheet
+        open={documentsMenu}
+        onOpenChange={setDocumentsMenu}
+        title={t("Documents")}
+        description={t("Choose quotations or invoices.")}
+      >
+        <div className="create-options">
+          <Link href="/quotations" onClick={() => setDocumentsMenu(false)}>
+            <span className="option-icon">
+              <FileText size={23} />
+            </span>
+            <strong>{t("Quotations")}</strong>
+            <ChevronRight size={18} />
+          </Link>
+          <Link href="/invoices" onClick={() => setDocumentsMenu(false)}>
+            <span className="option-icon">
+              <ReceiptText size={23} />
+            </span>
+            <strong>{t("Invoices")}</strong>
+            <ChevronRight size={18} />
+          </Link>
+        </div>
+      </Sheet>
       <Sheet
         open={create}
         onOpenChange={setCreate}
@@ -377,15 +404,17 @@ export function AppShell({ children }: { children: ReactNode }) {
         description={t("Everything else, in one place.")}
       >
         <div className="create-options">
-          {nav.slice(3).map(({ href, label, icon: Icon }) => (
-            <Link key={href} href={href} onClick={() => setMore(false)}>
-              <span className="option-icon">
-                <Icon />
-              </span>
-              <strong>{t(label)}</strong>
-              <ChevronRight size={18} />
-            </Link>
-          ))}
+          {nav
+            .filter(({ href }) => ["/customers", "/settings"].includes(href))
+            .map(({ href, label, icon: Icon }) => (
+              <Link key={href} href={href} onClick={() => setMore(false)}>
+                <span className="option-icon">
+                  <Icon />
+                </span>
+                <strong>{t(label)}</strong>
+                <ChevronRight size={18} />
+              </Link>
+            ))}
         </div>
         <p className="helper-text">
           <Sparkles size={15} />{" "}

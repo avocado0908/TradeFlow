@@ -194,6 +194,6 @@ or in **Send to customer**. Save the schedule before closing the send sheet. Tim
 invoices without editing their financial snapshots. Missing schedule fields from older clients preserve
 existing bookings; an explicit null removes the booking.
 
-Open **Calendar** (under **More** on mobile) to select a day and view its invoices, customers, sites and current
+Open **Calendar** (next to **Create** in the mobile bottom navigation) to select a day and view its invoices, customers, sites and current
 paid/partially-paid/unpaid status. Draft bookings are labelled as drafts. Cancelled invoices are excluded.
 Duplicating an invoice starts without a booking to avoid accidental duplicate installation entries.

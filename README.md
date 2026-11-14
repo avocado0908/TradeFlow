@@ -33,6 +33,9 @@ The choice is saved in this browser and works with light or dark mode. Interface
 date displays and common validation messages are translated; entered customer/service data and
 exported PDF documents retain their original content. Switching languages preserves in-progress forms.
 
+On mobile, **Doc** opens a menu for Quotations and Invoices, and **Calendar** sits beside **Create**.
+New quotations and invoices default to GST-exclusive pricing; catalogue prices exclude GST. Existing saved documents retain their pricing setting.
+
 **Calendar** shows invoice installation bookings with customer/site details and live payment balances.
 Add an optional installation date and time in the invoice editor, invoice details or Send to customer sheet.
 Schedules use New Zealand local time and can be changed after issue without editing invoice prices.
