@@ -13,7 +13,7 @@ import { Check, CircleAlert, X } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createWorkspace } from "@/lib/demo";
 import {
-  removeDraftDocument,
+  removeDocument,
   type Workspace,
   type BusinessDocument,
   type Customer,
@@ -25,7 +25,7 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import {
   loadCloudWorkspace,
   saveCloudWorkspace,
-  deleteCloudDraftDocument,
+  deleteCloudDocument,
   CloudConflictError,
   type CloudSnapshot,
 } from "@/lib/supabase/repository";
@@ -48,7 +48,7 @@ interface Context {
   notify: (message: string, error?: boolean) => void;
   saveDocument: (doc: BusinessDocument) => Promise<BusinessDocument | null>;
   saveCustomer: (c: Customer) => Promise<boolean>;
-  deleteDraftDocument: (id: string, kind: Kind) => Promise<boolean>;
+  deleteDocument: (id: string, kind: Kind) => Promise<boolean>;
   createNumber: (kind: Kind) => string;
   reset: (empty: boolean) => Promise<boolean>;
   refresh: () => Promise<void>;
@@ -243,7 +243,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
             )
               throw new Error(t("Sign in before saving cloud records."));
             const saved = deleteDocument
-              ? await deleteCloudDraftDocument(
+              ? await deleteCloudDocument(
                   supabase,
                   deleteDocument.id,
                   deleteDocument.kind,
@@ -297,9 +297,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     (fn: (s: Workspace) => Workspace) => commit(fn),
     [commit],
   );
-  const deleteDraftDocument = useCallback(
+  const deleteDocument = useCallback(
     (id: string, kind: Kind) =>
-      commit((state) => removeDraftDocument(state, id, kind), { id, kind }),
+      commit((state) => removeDocument(state, id, kind), { id, kind }),
     [commit],
   );
   const createNumber = useCallback(
@@ -446,7 +446,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         notify,
         saveDocument,
         saveCustomer,
-        deleteDraftDocument,
+        deleteDocument,
         createNumber,
         reset,
         refresh,

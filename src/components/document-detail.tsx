@@ -286,14 +286,8 @@ function InfoIcon() {
 }
 export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
   const { t, date, language } = useTranslation();
-  const {
-    workspace,
-    update,
-    saveDocument,
-    deleteDraftDocument,
-    notify,
-    saving,
-  } = useWorkspace();
+  const { workspace, update, saveDocument, deleteDocument, notify, saving } =
+    useWorkspace();
   const router = useRouter();
   const [preview, setPreview] = useState<BusinessDocument | null>(null);
   const [more, setMore] = useState(false);
@@ -429,14 +423,14 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
       setUndoPaymentId(null);
     }
   };
-  const deleteDraft = async () => {
-    if (await deleteDraftDocument(doc.id, kind)) {
+  const handleDelete = async () => {
+    if (await deleteDocument(doc.id, kind)) {
       try {
         sessionStorage.removeItem(`jpglass-editor-${t(kind)}-${doc.id}`);
       } catch {}
       setConfirm(null);
       setMore(false);
-      notify(t("Draft {v0} deleted.", { v0: t(kind) }));
+      notify(t("{v0} deleted.", { v0: t(titleFor(kind)) }));
       router.replace(routeFor(kind));
     }
   };
@@ -786,17 +780,6 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
                     <CircleCheck size={16} />
                     {t("Mark as issued")}
                   </Button>
-                  {!doc.payments.length ? (
-                    <Button
-                      variant="ghost"
-                      disabled={saving}
-                      onClick={() => setConfirm("delete")}
-                    >
-                      <Trash2 size={16} />
-                      {t("Delete draft ")}
-                      {t(kind)}
-                    </Button>
-                  ) : null}
                 </>
               ) : null}
               {invoice && status === "paid" && paymentsInEffect.length ? (
@@ -861,6 +844,15 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
                   </Button>
                 </>
               ) : null}
+              <div className="action-divider" />
+              <Button
+                variant="destructive"
+                disabled={saving}
+                onClick={() => setConfirm("delete")}
+              >
+                <Trash2 size={16} />
+                {t("Delete {v0}", { v0: t(kind) })}
+              </Button>
             </div>
           </div>
           <div className="editor-tip">
@@ -965,21 +957,18 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
               <ChevronRight size={16} />
             </button>
           ) : null}
-          {doc.status === "draft" && !doc.payments.length ? (
-            <button
-              className="danger-text"
-              disabled={saving}
-              onClick={() => {
-                setMore(false);
-                setConfirm("delete");
-              }}
-            >
-              <Trash2 size={18} />
-              {t("Delete draft ")}
-              {t(kind)}
-              <ChevronRight size={16} />
-            </button>
-          ) : null}
+          <button
+            className="danger-text"
+            disabled={saving}
+            onClick={() => {
+              setMore(false);
+              setConfirm("delete");
+            }}
+          >
+            <Trash2 size={18} />
+            {t("Delete {v0}", { v0: t(kind) })}
+            <ChevronRight size={16} />
+          </button>
           {doc.status !== "cancelled" &&
           !doc.payments.length &&
           doc.status !== "draft" ? (
@@ -1005,7 +994,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
         }}
         title={
           confirm === "delete"
-            ? t("Delete this draft {v0}?", { v0: t(kind) })
+            ? t("Delete this {v0}?", { v0: t(kind) })
             : confirm === "cancel"
               ? t("Cancel this {v0}?", { v0: t(kind) })
               : t("Mark {v0} as issued?", { v0: doc.data.number })
@@ -1023,14 +1012,9 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
         <p className="confirmation-description">
           {confirm === "delete"
             ? t(
-                "This permanently deletes the draft {v0} and its line items. Your customer record stays in the workspace.{v1} This cannot be undone.",
-                {
-                  v0: t(kind),
-                  v1:
-                    invoice && doc.sourceQuotationId
-                      ? " The original quotation is kept."
-                      : "",
-                },
+                invoice
+                  ? "This removes the invoice, its payment records and installation booking from this workspace. The customer and original quotation are kept. This cannot be undone."
+                  : "This removes the quotation from this workspace. Linked invoices, payments and customer records are kept. This cannot be undone.",
               )
             : confirm === "cancel"
               ? t(
@@ -1053,12 +1037,12 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
             }
             onClick={() =>
               confirm === "delete"
-                ? deleteDraft()
+                ? handleDelete()
                 : changeStatus(confirm === "cancel" ? "cancelled" : "sent")
             }
           >
             {confirm === "delete"
-              ? t("Delete draft {v0}", { v0: t(kind) })
+              ? t("Delete {v0}", { v0: t(kind) })
               : confirm === "cancel"
                 ? t("Cancel {v0}", { v0: t(kind) })
                 : t("Mark as issued")}

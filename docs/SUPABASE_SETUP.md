@@ -142,27 +142,19 @@ Run the **entire updated migration** in **Supabase → SQL Editor → New query*
 The app checks database support before submitting a correction, so no unsupported payment changes are saved.
 Device-local workspaces do not need a database migration.
 
-## Delete a draft quotation
+## Delete quotations and invoices in any status
 
-Apply [`202611130002_delete_draft_quotations.sql`](../supabase/migrations/202611130002_delete_draft_quotations.sql)
-in Supabase SQL Editor after the original shared-workspace migration, or apply pending migrations with `supabase db push`.
-This migration is independent of payment corrections and can be re-run.
+Apply [`202611160001_delete_any_documents.sql`](../supabase/migrations/202611160001_delete_any_documents.sql)
+in Supabase SQL Editor after pending migrations, or use `supabase db push`.
+Open any quotation or invoice, choose **Delete quotation** or **Delete invoice** from its actions or mobile **More** menu,
+and confirm. This is available for every status, including paid, overdue, accepted, rejected and cancelled.
 
-Open a draft quotation and choose **Delete draft quotation** from its actions or mobile **More** menu, then confirm.
-Deletion is permanent; customer records and invoice/quotation number counters are preserved. Issued, accepted, rejected,
-cancelled and invoice-linked quotations cannot be deleted. Staff authentication, a workspace revision check and an audit entry
-protect the operation. Device-local workspaces do not require a database migration.
-
-## Delete a draft invoice
-
-Apply [`202611130003_delete_draft_invoices.sql`](../supabase/migrations/202611130003_delete_draft_invoices.sql)
-in Supabase SQL Editor after the original shared-workspace migration, or apply pending migrations with `supabase db push`.
-This migration can be re-run and does not depend on the payment-correction or quotation-deletion migration.
-
-Open a draft invoice, choose **Delete draft invoice** from its actions or mobile **More** menu, and confirm permanent deletion.
-Issued invoices and any invoice with payment history are protected. The original quotation (if converted), customer records and
-number counters are preserved. A revision check prevents stale screens from deleting invoices that another staff member has issued.
-Device-local workspaces do not require this database migration.
+Deleting an invoice removes its payment records (including corrected/reversed receipts) and installation booking.
+Deleting a quotation detaches any linked invoice, keeping that invoice, its payments and booking intact.
+Customer records, the original quotation when deleting an invoice, and number counters are preserved.
+Deletion is permanent in the app. Staff authentication, workspace isolation, revision checks, retry deduplication and
+an audit entry protect the action. The earlier draft-only RPCs remain for older clients. Device-local workspaces
+need no database update; shared workspaces require this new migration.
 
 ## Optional customer names
 

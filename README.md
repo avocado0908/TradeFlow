@@ -58,6 +58,7 @@ NEXT_PUBLIC_BASE_PATH=/jpglass-management-system npm run build
 - Fractional quantities, item/document discounts, GST-inclusive/exclusive/exempt pricing and precise live totals.
 - Draft saving, form recovery, issued-document protection, duplication and cancellation.
 - Accepted quotation conversion, payment recording and payment history.
+- Confirmed deletion of quotations and invoices in any status, with shared-workspace audit records.
 - Customer management/history, business settings and workspace JSON backup export.
 - **Browser-generated quotation/invoice PDFs**, with mobile canvas previews and downloads. No server or PDF API is required.
 

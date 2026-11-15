@@ -728,5 +728,10 @@
   "This quantity is independent of the main service. It will appear as a separate line on the document.": "此数量独立于主服务，将在单据中单独列出。",
   "Total including additional items": "含附加项目的合计",
   "Enter a quantity above zero.": "请输入大于零的数量。",
-  "Enter a price for this additional item.": "请输入此附加项目的价格。"
+  "Enter a price for this additional item.": "请输入此附加项目的价格。",
+  "Delete this {v0}?": "删除此{v0}？",
+  "{v0} deleted.": "{v0}已删除。",
+  "This removes the invoice, its payment records and installation booking from this workspace. The customer and original quotation are kept. This cannot be undone.": "此操作将从工作区删除该发票、其收款记录和安装安排。客户和原始报价单将保留。此操作无法撤销。",
+  "This removes the quotation from this workspace. Linked invoices, payments and customer records are kept. This cannot be undone.": "此操作将从工作区删除该报价单，相关发票、收款和客户记录将保留。此操作无法撤销。",
+  "Document deletion needs a database update. Run 202611160001_delete_any_documents.sql in Supabase SQL Editor, then refresh. No document was deleted.": "删除单据需要更新数据库。请在 Supabase SQL 编辑器运行 202611160001_delete_any_documents.sql，然后刷新。未删除任何单据。"
 }

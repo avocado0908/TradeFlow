@@ -44,6 +44,34 @@ export interface Workspace {
   business: BusinessSettings;
   counters: Record<Kind, number>;
 }
+export function removeDocument(
+  workspace: Workspace,
+  id: string,
+  kind: Kind,
+): Workspace {
+  if (
+    !workspace.documents.some(
+      (document) => document.id === id && document.kind === kind,
+    )
+  )
+    throw new Error("Document not found.");
+  return {
+    ...workspace,
+    documents: workspace.documents
+      .filter((document) => document.id !== id)
+      .map((document) => {
+        if (
+          kind === "quotation" &&
+          document.kind === "invoice" &&
+          document.sourceQuotationId === id
+        ) {
+          const { sourceQuotationId, ...retained } = document;
+          return retained;
+        }
+        return document;
+      }),
+  };
+}
 export function removeDraftDocument(
   workspace: Workspace,
   id: string,

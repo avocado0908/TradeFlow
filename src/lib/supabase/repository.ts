@@ -170,3 +170,31 @@ export async function deleteCloudDraftDocument(
   }
   return parseCloudSnapshot(result.data);
 }
+
+export async function deleteCloudDocument(
+  client: SupabaseClient,
+  documentId: string,
+  kind: Kind,
+  revision: number,
+  requestId: string,
+): Promise<CloudSnapshot> {
+  const args = {
+    p_document_id: documentId,
+    p_kind: kind,
+    p_expected_revision: revision,
+    p_request_id: requestId,
+  };
+  let result = await client.rpc("jp_delete_document", args);
+  if (result.error && !result.error.code)
+    result = await client.rpc("jp_delete_document", args);
+  if (result.error) {
+    if (result.error.code === "40001")
+      throw new CloudConflictError(result.error.message);
+    if (["PGRST202", "42883"].includes(result.error.code))
+      throw new Error(
+        "Document deletion needs a database update. Run 202611160001_delete_any_documents.sql in Supabase SQL Editor, then refresh. No document was deleted.",
+      );
+    throw new Error(result.error.message);
+  }
+  return parseCloudSnapshot(result.data);
+}
