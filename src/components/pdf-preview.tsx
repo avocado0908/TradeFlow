@@ -1,7 +1,6 @@
 "use client";
 import { useTranslation, TranslatedText } from "./language";
 import { useEffect, useState } from "react";
-import { assetPath } from "@/lib/paths";
 import dynamic from "next/dynamic";
 const PDFCanvas = dynamic(() => import("./pdf-canvas"), {
   ssr: false,
@@ -34,7 +33,6 @@ export async function fetchPDF(doc: BusinessDocument, signal?: AbortSignal) {
     parsed.kind,
     parsed.data,
     parsed.business,
-    assetPath("/jpglass-logo.png?v=balustrades-20261113"),
   );
   if (signal?.aborted)
     throw new DOMException("PDF generation cancelled", "AbortError");
@@ -95,9 +93,7 @@ export function PDFPreview({
         if (!open) onClose();
       }}
       title={t("PDF preview")}
-      description={t("{v0} · Original JP Glass document design", {
-        v0: doc.data.number,
-      })}
+      description={doc.data.number}
       wide
       layout="preview"
     >

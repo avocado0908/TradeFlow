@@ -2,20 +2,10 @@
 import { useTranslation } from "./language";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import { customerFormSchema, type CustomerValues } from "@/lib/validation";
 import { useWorkspace } from "./workspace-provider";
 import { Button } from "./ui/button";
 import type { Customer } from "@/lib/model";
-const schema = z.object({
-  name: z.string().trim().max(100),
-  company: z.string().max(100),
-  email: z.union([z.email("Enter a valid email address."), z.literal("")]),
-  phone: z.string().max(40),
-  billingAddress: z.string().max(300),
-  siteAddress: z.string().max(300),
-  notes: z.string().max(2000),
-});
-type Values = z.infer<typeof schema>;
 export function CustomerForm({
   customer,
   onSaved,
@@ -31,8 +21,8 @@ export function CustomerForm({
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<Values>({
-    resolver: zodResolver(schema),
+  } = useForm<CustomerValues>({
+    resolver: zodResolver(customerFormSchema),
     defaultValues: customer || {
       name: "",
       company: "",

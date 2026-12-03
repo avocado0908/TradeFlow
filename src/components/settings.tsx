@@ -1,7 +1,5 @@
 "use client";
 import { useTranslation } from "./language";
-import Image from "next/image";
-import { assetPath } from "@/lib/paths";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -23,7 +21,6 @@ import { Sheet } from "./ui/sheet";
 import { pdfRequestSchema } from "@/lib/validation";
 import type { BusinessSettings } from "@/pdf/types";
 import { downloadBlob } from "./pdf-preview";
-import { CloudSettings } from "./cloud-settings";
 import { SettingsNavigation } from "./settings-navigation";
 const schema = pdfRequestSchema.shape.business.extend({
   companyName: z
@@ -38,15 +35,18 @@ const schema = pdfRequestSchema.shape.business.extend({
     .max(70),
 });
 export function Settings() {
+  const { workspace } = useWorkspace();
+  return <BusinessSettingsForm key={workspace.draftEpoch} />;
+}
+
+function BusinessSettingsForm() {
   const { t } = useTranslation();
   const {
     workspace,
     update,
     notify,
     reset: resetWorkspace,
-    storage,
     saving,
-    canManageSettings,
   } = useWorkspace();
   const [resetType, setResetType] = useState<"empty" | "demo" | null>(null);
   const {
@@ -79,26 +79,13 @@ export function Settings() {
         </div>
         <span className="settings-local-pill">
           <MonitorSmartphone size={14} />
-          {storage === "supabase"
-            ? t("Supabase workspace")
-            : t("Local workspace")}
+          {t("Local workspace")}
         </span>
       </div>
       <SettingsNavigation active="business" />
-      <CloudSettings />
-      {!canManageSettings ? (
-        <p className="inline-notice">
-          {t(
-            "Only administrators can change business information and bank details.",
-          )}
-        </p>
-      ) : null}
       <div className="settings-grid">
         <form className="settings-form" onSubmit={onSave} noValidate>
-          <fieldset
-            className="settings-fieldset"
-            disabled={!canManageSettings || saving}
-          >
+          <fieldset className="settings-fieldset" disabled={saving}>
             <section className="form-section">
               <div className="form-section-heading">
                 <span>
@@ -110,21 +97,6 @@ export function Settings() {
                 </div>
               </div>
               <div className="form-section-body">
-                <div className="settings-logo">
-                  <Image
-                    src={assetPath("/jpglass-logo.png")}
-                    alt={t("JP Glass Balustrades logo")}
-                    width={72}
-                    height={66}
-                    style={{ height: "auto" }}
-                  />
-                  <div>
-                    <strong>{t("JP Glass Balustrades logo")}</strong>
-                    <p>
-                      {t("Used throughout the app and on exported documents.")}
-                    </p>
-                  </div>
-                </div>
                 <div className="form-grid">
                   <label className="field field-full">
                     {t("Registered business name")}
@@ -193,7 +165,7 @@ export function Settings() {
                 </span>
                 <div>
                   <h2>{t("Bank details")}</h2>
-                  <p>{t("Make it easy for customers to pay.")}</p>
+                  <p>{t("Use fictional payment details for PDF examples.")}</p>
                 </div>
               </div>
               <div className="form-section-body form-grid">
@@ -279,12 +251,36 @@ export function Settings() {
           </fieldset>
         </form>
         <aside className="settings-aside">
-          <section className="settings-note">
-            <ShieldCheck size={23} />
-            <h3>{t("Your original details, preserved.")}</h3>
+          <section className="settings-note" id="about-demo">
+            <MonitorSmartphone size={22} />
+            <h3>{t("About the portfolio demo")}</h3>
             <p>
               {t(
-                "Business details and the logo come from your supplied JP Glass invoice. Add anything else here when it’s ready.",
+                "TradeFlow is a mobile-first business management application designed to streamline quotation creation, invoicing, payment tracking, customer management, and installation scheduling for a New Zealand glass installation business.",
+              )}
+            </p>
+            <p>
+              {t(
+                "Built with Next.js, React, TypeScript, Zod, Decimal.js, React PDF and PDF.js.",
+              )}
+            </p>
+            <p>
+              {t(
+                "The original application uses Supabase for staff accounts and shared records. This demo runs in your browser and supports simulated payments and PDF downloads.",
+              )}
+            </p>
+            {process.env.NEXT_PUBLIC_DEMO_REPOSITORY_URL && (
+              <a href={process.env.NEXT_PUBLIC_DEMO_REPOSITORY_URL}>
+                {t("View source on GitHub")}
+              </a>
+            )}
+          </section>
+          <section className="settings-note">
+            <ShieldCheck size={23} />
+            <h3>{t("Example business details")}</h3>
+            <p>
+              {t(
+                "Use fictional information when trying the business settings.",
               )}
             </p>
             <p>
@@ -297,22 +293,9 @@ export function Settings() {
             <UsersRound size={22} />
             <h3>{t("Your workspace records")}</h3>
             <p>
-              {t("Saved records use")}{" "}
-              {storage === "supabase"
-                ? t("your shared Supabase database")
-                : t("this browser")}
-              {t(". Email delivery is not connected yet.")}
-            </p>
-            <p>
-              {workspace.demo
-                ? t(
-                    "The initial customers and documents are fictional demo records.",
-                  )
-                : storage === "supabase"
-                  ? t(
-                      "Cloud records are shared with authorised JP Glass staff.",
-                    )
-                  : t("You are working with an empty-start device workspace.")}
+              {t(
+                "This interactive demo uses fictional business data stored locally in your browser. Changes are saved on this device only.",
+              )}
             </p>
             <Button
               type="button"
@@ -323,7 +306,7 @@ export function Settings() {
                   new Blob([JSON.stringify(workspace, null, 2)], {
                     type: "application/json",
                   }),
-                  `JPGlass_workspace_${new Date().toISOString().slice(0, 10)}.json`,
+                  `TradeFlow_workspace_${new Date().toISOString().slice(0, 10)}.json`,
                 );
                 notify(t("Workspace backup downloaded."));
               }}
@@ -332,32 +315,30 @@ export function Settings() {
               {t("Export workspace backup")}
             </Button>
           </section>
-          {storage === "local" ? (
-            <section className="panel danger-zone">
-              <h3>{t("Workspace data")}</h3>
-              <p>
-                {t(
-                  "Start clean or return to the example workspace. Export a backup before replacing your current records.",
-                )}
-              </p>
-              <Button
-                type="button"
-                variant="secondary"
-                className="full-width"
-                size="sm"
-                onClick={() => setResetType("empty")}
-              >
-                {t("Start with an empty workspace")}
-              </Button>
-              <button
-                className="reset-demo-button"
-                onClick={() => setResetType("demo")}
-              >
-                <RotateCcw size={13} />
-                {t("Restore demo workspace")}
-              </button>
-            </section>
-          ) : null}
+          <section className="panel danger-zone">
+            <h3>{t("Workspace data")}</h3>
+            <p>
+              {t(
+                "Start clean or return to the example workspace. Export a backup before replacing your current records.",
+              )}
+            </p>
+            <Button
+              type="button"
+              variant="secondary"
+              className="full-width"
+              size="sm"
+              onClick={() => setResetType("empty")}
+            >
+              {t("Start with an empty workspace")}
+            </Button>
+            <button
+              className="reset-demo-button"
+              onClick={() => setResetType("demo")}
+            >
+              <RotateCcw size={13} />
+              {t("Reset Demo Data")}
+            </button>
+          </section>
         </aside>
       </div>
       <Sheet
@@ -368,10 +349,10 @@ export function Settings() {
         title={
           resetType === "empty"
             ? t("Start with an empty workspace?")
-            : t("Restore the demo workspace?")
+            : t("Reset demo data?")
         }
         description={t(
-          "This replaces all documents, customers, services, items and business settings on this device.",
+          "This removes demo records and drafts you created or changed on this device. Your language and theme preferences are kept.",
         )}
       >
         <p className="confirmation-description">
@@ -385,10 +366,10 @@ export function Settings() {
           </Button>
           <Button
             variant="destructive"
+            disabled={saving}
             onClick={async () => {
               if (await resetWorkspace(resetType === "empty")) {
                 setResetType(null);
-                window.location.reload();
               }
             }}
           >

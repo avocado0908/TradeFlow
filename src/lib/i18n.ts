@@ -1,8 +1,8 @@
 import chinese from "./translations/zh-CN.json";
 
 export type Language = "en" | "zh-CN";
-export const languageKey = "jpglass-language";
-export const languageEvent = "jpglass-language-change";
+export { languageKey } from "./demo-storage";
+export const languageEvent = "jpglass-portfolio-demo-language-change";
 
 export function translate(
   language: Language,

@@ -1,6 +1,4 @@
 import React from "react";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { prepareDocument } from "./layout";
 import { InvoicePDF } from "./invoice";
@@ -16,12 +14,9 @@ export async function generatePDF(
   prepareDocument({
     data,
     business,
-    logo: "",
     kind: kind === "invoice" ? "INVOICE" : "QUOTATION",
   });
-  const bytes = await readFile(join(process.cwd(), "assets/jpglass-logo.png"));
-  const logo = `data:image/png;base64,${bytes.toString("base64")}`;
-  const props = { data, business, logo };
+  const props = { data, business };
   const buffer = await renderToBuffer(
     kind === "invoice" ? (
       <InvoicePDF {...props} />

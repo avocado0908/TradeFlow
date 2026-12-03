@@ -1,4 +1,4 @@
--- JP Glass: apply in Supabase SQL Editor (or `supabase db push`).
+-- Apply in Supabase SQL Editor (or `supabase db push`).
 -- One shared business workspace; only explicitly enrolled staff can access it.
 create schema if not exists jpglass_private;
 revoke all on schema jpglass_private from public;
@@ -159,7 +159,7 @@ language plpgsql stable security definer set search_path='' as $$
 declare wid uuid; r text; w public.jp_workspaces%rowtype; docs jsonb;
 begin
  select workspace_id,role into wid,r from public.jp_staff where user_id=(select auth.uid()) and active;
- if wid is null then raise exception 'Your account has not been enrolled as JP Glass staff' using errcode='42501'; end if;
+ if wid is null then raise exception 'Your account has not been enrolled as workspace staff' using errcode='42501'; end if;
  select * into w from public.jp_workspaces where id=wid;
  select coalesce(jsonb_agg(doc order by created_at desc,id),'[]'::jsonb) into docs from (
   select q.id,q.created_at,jsonb_build_object('id',q.id,'kind','quotation','status',q.status,'data',q.data,'business',q.business,'payments','[]'::jsonb,'createdAt',q.created_at) doc from public.jp_quotations q where q.workspace_id=wid
@@ -286,5 +286,9 @@ revoke all on function public.jp_save_workspace(jsonb,bigint,uuid,boolean) from 
 grant execute on function public.jp_load_workspace() to authenticated;
 grant execute on function public.jp_save_workspace(jsonb,bigint,uuid,boolean) to authenticated;
 
--- Initial business facts and catalogue come from the existing application.
-insert into public.jp_workspaces(id,business,catalog) values('00000000-0000-0000-0000-000000000001','{"companyName":"JP GLASS BALUSTRADES LIMITED","footerName":"JP GLASS BALUSTRADES","contactName":"Jun","phone":"021 090 98081","gstNumber":"114-861-205","bankName":"ASB","accountName":"JP GLASS BALUSTRADES LIMITED","accountNumber":"12-3136-0660749-00","footerMessage":"Thank you for your business."}'::jsonb,'[]'::jsonb);
+-- Fictional legacy fixture for local PostgreSQL regression tests.
+insert into public.jp_workspaces(id,business,catalog) values(
+  '00000000-0000-0000-0000-000000000001',
+  '{"companyName":"TradeFlow Portfolio Demo","footerName":"TradeFlow Demo"}'::jsonb,
+  '[]'::jsonb
+);

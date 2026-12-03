@@ -19,7 +19,7 @@ import {
 } from "../src/lib/validation";
 import { itemDescription } from "../src/lib/item-description";
 import { calculate } from "../src/pdf/calculate";
-import { createWorkspace } from "../src/lib/demo";
+import { createWorkspace } from "../src/lib/demo-data";
 
 const groups: OptionGroup[] = [
   {

@@ -46,6 +46,7 @@ import {
 } from "@/lib/model";
 import { calculate, currency, discountSummary } from "@/pdf/calculate";
 import { itemDescription } from "@/lib/item-description";
+import { documentDraftKey } from "@/lib/demo-storage";
 import { useWorkspace } from "./workspace-provider";
 import { Button } from "./ui/button";
 import { Sheet } from "./ui/sheet";
@@ -139,7 +140,13 @@ export function DocumentEditor({ kind, id }: { kind: Kind; id?: string }) {
         </Button>
       </div>
     );
-  return <EditorForm key={id || kind} kind={kind} existing={existing} />;
+  return (
+    <EditorForm
+      key={`${workspace.draftEpoch}:${id || kind}`}
+      kind={kind}
+      existing={existing}
+    />
+  );
 }
 function EditorForm({
   kind,
@@ -154,7 +161,7 @@ function EditorForm({
   const invoice = kind === "invoice";
   const title = titleFor(kind);
   const number = existing?.data.number || createNumber(kind);
-  const draftKey = `jpglass-editor-${t(kind)}-${existing?.id || "new"}`;
+  const draftKey = documentDraftKey(workspace.draftEpoch, kind, existing?.id);
   const {
     register,
     control,
@@ -166,8 +173,26 @@ function EditorForm({
   } = useForm<EditorValues>({
     resolver: zodResolver(editorSchema),
     defaultValues: async () => {
+      const customerId = new URLSearchParams(window.location.search).get(
+        "customer",
+      );
+      const customer =
+        !existing &&
+        workspace.customers.find((entry) => entry.id === customerId);
       const defaults = {
         ...formValues(existing),
+        customerId: existing?.customerId,
+        ...(customer
+          ? {
+              customerId: customer.id,
+              customerName: customer.name,
+              company: customer.company,
+              email: customer.email,
+              phone: customer.phone,
+              billingAddress: customer.billingAddress,
+              siteAddress: customer.siteAddress,
+            }
+          : {}),
         terms:
           existing?.data.terms ??
           (invoice
@@ -179,6 +204,7 @@ function EditorForm({
         const raw = sessionStorage.getItem(draftKey);
         if (raw) {
           const draft = JSON.parse(raw) as EditorValues;
+          if (customer && draft.customerId !== customer.id) return defaults;
           return {
             ...defaults,
             ...draft,
@@ -248,6 +274,7 @@ function EditorForm({
     };
   }, []);
   const selectCustomer = (c: Customer) => {
+    setValue("customerId", c.id, { shouldDirty: true });
     setValue("customerName", c.name, {
       shouldDirty: true,
       shouldValidate: true,
@@ -260,22 +287,6 @@ function EditorForm({
     setCustomerOpen(false);
     setShowCustomerFields(false);
   };
-  useEffect(() => {
-    const customerId = new URLSearchParams(window.location.search).get(
-      "customer",
-    );
-    if (customerId && !existing) {
-      const c = workspace.customers.find((c) => c.id === customerId);
-      if (c) {
-        setValue("customerName", c.name);
-        setValue("company", c.company);
-        setValue("email", c.email);
-        setValue("phone", c.phone);
-        setValue("billingAddress", c.billingAddress);
-        setValue("siteAddress", c.siteAddress);
-      }
-    }
-  }, [existing, setValue, workspace.customers]);
   let totals: ReturnType<typeof calculate> | null = null;
   let calculationError = "";
   try {
@@ -308,6 +319,7 @@ function EditorForm({
       payments: existing?.payments || [],
       createdAt: existing?.createdAt || new Date().toISOString(),
       sourceQuotationId: existing?.sourceQuotationId,
+      customerId: v.customerId,
       installation: invoice ? installationFromFields(v) : undefined,
     };
   };
@@ -317,7 +329,9 @@ function EditorForm({
         const doc = buildDoc(v);
         const saved = await saveDocument(doc);
         if (saved) {
-          sessionStorage.removeItem(draftKey);
+          try {
+            sessionStorage.removeItem(draftKey);
+          } catch {}
           leaveRef.current = true;
           reset(v);
           notify(t("{v0} saved successfully.", { v0: t(title) }));
@@ -968,11 +982,7 @@ function EditorForm({
             </span>
             <div>
               <strong>{t("Your branding, every time.")}</strong>
-              <p>
-                {t(
-                  "PDFs follow your original JP Glass design, with your logo and business details.",
-                )}
-              </p>
+              <p>{t("PDFs include your saved business details.")}</p>
             </div>
           </div>
           <p className="autosave-note">

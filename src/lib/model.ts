@@ -32,12 +32,14 @@ export interface BusinessDocument {
   payments: Payment[];
   createdAt: string;
   sourceQuotationId?: string;
+  customerId?: string;
   /** Scheduling metadata; independent of the issued financial snapshot. */
   installation?: Installation | null;
 }
 export interface Workspace {
   version: 1;
   demo: boolean;
+  draftEpoch?: string;
   documents: BusinessDocument[];
   customers: Customer[];
   catalog: CatalogEntry[];
@@ -143,6 +145,7 @@ export function documentMatchesCustomer(
   doc: BusinessDocument,
   customer: Customer,
 ) {
+  if (doc.customerId) return doc.customerId === customer.id;
   if (customer.name || customer.company)
     return (
       doc.data.customer.name === customer.name &&

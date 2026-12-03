@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { createWorkspace } from "../src/lib/demo";
+import { createWorkspace } from "../src/lib/demo-data";
 import {
   loadCloudWorkspace,
   parseCloudSnapshot,
-} from "../src/lib/supabase/repository";
+} from "./support/legacy-supabase-repository";
 import { paidCents } from "../src/lib/model";
 
 function snapshotWithZeroPayments() {

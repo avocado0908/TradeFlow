@@ -26,7 +26,7 @@ language plpgsql stable security definer set search_path='' as $$
 declare wid uuid; r text; w public.jp_workspaces%rowtype; docs jsonb;
 begin
  select workspace_id,role into wid,r from public.jp_staff where user_id=(select auth.uid()) and active;
- if wid is null then raise exception 'Your account has not been enrolled as JP Glass staff' using errcode='42501'; end if;
+ if wid is null then raise exception 'Your account has not been enrolled as workspace staff' using errcode='42501'; end if;
  select * into w from public.jp_workspaces where id=wid;
  select coalesce(jsonb_agg(doc order by created_at desc,id),'[]'::jsonb) into docs from (
   select q.id,q.created_at,jsonb_build_object('id',q.id,'kind','quotation','status',q.status,'data',q.data,'business',q.business,'payments','[]'::jsonb,'createdAt',q.created_at) doc from public.jp_quotations q where q.workspace_id=wid

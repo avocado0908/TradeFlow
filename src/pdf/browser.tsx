@@ -4,14 +4,13 @@ import { prepareDocument } from "./layout";
 import { InvoicePDF } from "./invoice";
 import { QuotationPDF } from "./quotation";
 import type { BusinessSettings, InvoiceData, QuotationData } from "./types";
-/** All document data stays in the browser. The logo loads from the same site. */
+/** All document data stays in the browser. */
 export async function generateBrowserPDF(
   kind: "invoice" | "quotation",
   data: InvoiceData & QuotationData,
   business: BusinessSettings,
-  logo: string,
 ) {
-  const props = { data, business, logo };
+  const props = { data, business };
   prepareDocument({
     ...props,
     kind: kind === "invoice" ? "INVOICE" : "QUOTATION",

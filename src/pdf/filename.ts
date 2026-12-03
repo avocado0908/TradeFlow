@@ -13,5 +13,5 @@ export function documentPDFFilename(
 ) {
   const number = filenamePart(data.number) || "Document";
   const siteAddress = filenamePart(data.siteAddress ?? "").slice(0, 120);
-  return `JPGlass_${kind === "invoice" ? "Invoice" : "Quotation"}_${number}${siteAddress ? `_${siteAddress}` : ""}.pdf`;
+  return `TradeFlow_${kind === "invoice" ? "Invoice" : "Quotation"}_${number}${siteAddress ? `_${siteAddress}` : ""}.pdf`;
 }

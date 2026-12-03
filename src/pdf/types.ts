@@ -69,5 +69,4 @@ export interface QuotationData extends DocumentData {
 export interface TemplateProps<T extends DocumentData> {
   data: T;
   business: BusinessSettings;
-  logo: string;
 }

@@ -1,14 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { createWorkspace } from "../src/lib/demo";
+import { createWorkspace } from "../src/lib/demo-data";
 import { undoInvoicePayment } from "../src/lib/model";
-import { saveCloudWorkspace } from "../src/lib/supabase/repository";
+import { saveCloudWorkspace } from "./support/legacy-supabase-repository";
 
 function correctionWorkspace() {
   const workspace = createWorkspace();
   const paid = workspace.documents[4];
-  workspace.documents = [undoInvoicePayment(paid, paid.payments[0].id)];
+  workspace.documents = [
+    undoInvoicePayment(
+      { ...paid, installation: undefined },
+      paid.payments[0].id,
+    ),
+  ];
   workspace.demo = false;
   return workspace;
 }

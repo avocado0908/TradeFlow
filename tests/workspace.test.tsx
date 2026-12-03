@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createWorkspace } from "../src/lib/demo";
+import { createWorkspace } from "../src/lib/demo-data";
 import {
   documentStatus,
   documentBalance,
@@ -20,7 +20,7 @@ test("demo and empty-start workspaces are explicit and independent", () => {
   const demo = createWorkspace();
   const empty = createWorkspace(true);
   assert.equal(demo.demo, true);
-  assert.equal(demo.documents.length, 6);
+  assert.equal(demo.documents.length, 27);
   assert.equal(empty.demo, false);
   assert.equal(empty.documents.length, 0);
   assert.equal(empty.customers.length, 0);
@@ -197,8 +197,8 @@ test("portable PDF text measurement agrees with the reference Helvetica metrics"
   for (const bold of [false, true]) {
     doc.font(bold ? "Helvetica-Bold" : "Helvetica").fontSize(8.5);
     for (const text of [
-      "JP GLASS BALUSTRADES LIMITED",
-      "12-3136-0660749-00",
+      "TradeFlow Portfolio Demo",
+      "00-0000-0000000-00",
       "TOTAL INCLUDING GST",
       "AV To Water $2,359.80",
       "Customer – glass, 2 m²",

@@ -87,9 +87,20 @@ const date = z
     const d = new Date(v + "T12:00:00Z");
     return !Number.isNaN(d.valueOf()) && d.toISOString().slice(0, 10) === v;
   }, "Choose a valid date.");
+export const customerFormSchema = z.object({
+  name: z.string().trim().max(100),
+  company: z.string().max(100),
+  email: z.union([z.email("Enter a valid email address."), z.literal("")]),
+  phone: z.string().max(40),
+  billingAddress: z.string().max(300),
+  siteAddress: z.string().max(300),
+  notes: z.string().max(2000),
+});
+export type CustomerValues = z.infer<typeof customerFormSchema>;
 export const editorSchema = z
   .object({
     customerName: z.string().trim().max(100),
+    customerId: z.string().min(1).optional(),
     ...installationFields,
     company: z.string().max(100),
     email: z.union([z.email("Enter a valid email."), z.literal("")]),
@@ -215,6 +226,13 @@ const discount = z.object({
   type: z.enum(["percentage", "fixed"]),
   value: z.number().finite().nonnegative(),
 });
+export const savedTotalsSchema = z.object({
+  subtotalCents: cents,
+  documentDiscountCents: cents,
+  netCents: cents,
+  gstCents: cents,
+  totalCents: cents,
+});
 export const pdfRequestSchema = z.object({
   kind: z.enum(["invoice", "quotation"]),
   business: z.object({
@@ -273,14 +291,6 @@ export const pdfRequestSchema = z.object({
     paymentReference: z.string().max(100).optional(),
     paymentInstructions: z.string().max(4000).optional(),
     amountPaidCents: cents.optional(),
-    savedTotals: z
-      .object({
-        subtotalCents: cents,
-        documentDiscountCents: cents,
-        netCents: cents,
-        gstCents: cents,
-        totalCents: cents,
-      })
-      .optional(),
+    savedTotals: savedTotalsSchema.optional(),
   }),
 });

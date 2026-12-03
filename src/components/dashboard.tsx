@@ -16,6 +16,7 @@ import {
   Layers3,
   CalendarDays,
 } from "lucide-react";
+import { DemoWelcome } from "./demo-welcome";
 import { useWorkspace } from "./workspace-provider";
 import { DocumentCard, DocumentTable } from "./document-card";
 import { Button } from "./ui/button";
@@ -32,7 +33,7 @@ import {
 } from "@/lib/model";
 export function Dashboard() {
   const { t, language } = useTranslation();
-  const { workspace, storage, syncError } = useWorkspace();
+  const { workspace } = useWorkspace();
   const [tab, setTab] = useState<"all" | "invoice" | "quotation">("all");
   const docs = workspace.documents;
   const invoices = docs.filter((d) => d.kind === "invoice");
@@ -41,7 +42,7 @@ export function Dashboard() {
   );
   const overdue = invoices.filter((d) => documentStatus(d) === "overdue");
   const quotations = docs.filter(
-    (d) => d.kind === "quotation" && d.status === "sent",
+    (d) => d.kind === "quotation" && documentStatus(d) === "sent",
   );
   const month = today().slice(0, 7);
   const paid = invoices.reduce(
@@ -97,6 +98,7 @@ export function Dashboard() {
     .slice(0, 5);
   const chart = Array.from({ length: 6 }, (_, i) => {
     const date = new Date(today() + "T12:00:00Z");
+    date.setUTCDate(1);
     date.setUTCMonth(date.getUTCMonth() - (5 - i));
     const m = date.toISOString().slice(0, 7);
     return {
@@ -145,7 +147,12 @@ export function Dashboard() {
           }).format(new Date())}
         </div>
       </div>
-      <section className="metrics-grid" aria-label={t("Business overview")}>
+      <DemoWelcome />
+      <section
+        id="business-overview"
+        className="metrics-grid"
+        aria-label={t("Business overview")}
+      >
         {metrics.map(({ label, value, icon: Icon, note, short, className }) => (
           <div className={`metric-card ${className}`} key={label}>
             <div className="metric-top">
@@ -255,11 +262,7 @@ export function Dashboard() {
           )}
           <div className="panel-footnote">
             <span className="small-dot" />{" "}
-            {syncError
-              ? t("Connection needs attention.")
-              : storage === "supabase"
-                ? t("Shared records from Supabase.")
-                : t("Up to date. Ready when you are.")}
+            {t("Up to date. Ready when you are.")}
           </div>
         </section>
         <aside className="dashboard-aside">
@@ -358,15 +361,12 @@ export function Dashboard() {
         </aside>
       </div>
       <div className="workspace-bottom-note">
-        <span className="small-brand-mark">JP</span>
         <span>
           {t("Built for the way you work.")}
           <small>
             {workspace.demo
               ? t("You’re viewing fictional demo records.")
-              : storage === "supabase"
-                ? t("Your records are saved in Supabase.")
-                : t("Your drafts stay on this device.")}
+              : t("Your drafts stay on this device.")}
           </small>
         </span>
         <span className="bottom-note-location">{t("AUCKLAND, NZ")}</span>

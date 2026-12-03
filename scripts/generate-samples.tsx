@@ -2,12 +2,12 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { generatePDF } from "../src/pdf/render.js";
 import { referenceBusiness } from "../src/pdf/business-settings.js";
 import type { InvoiceData } from "../src/pdf/types.js";
-// Customer and project details are sample inputs from the supplied invoice, not business defaults.
+// Fictional example used for local PDF verification.
 export const sample: InvoiceData = {
   number: "INV-0001",
   date: "2026-10-31",
-  customer: { name: "Shanvi Enterprise Limited" },
-  siteAddress: "34 Pokapu St",
+  customer: { name: "Sample Coast Builders" },
+  siteAddress: "34 Demo Glazing Lane, Auckland",
   projectTitle: "POOL FENCE GLASS",
   pricingMode: "exclusive",
   items: [
@@ -19,7 +19,7 @@ export const sample: InvoiceData = {
     },
   ],
   notes:
-    "Sample preview using the supplied project details. All amounts are calculated from quantity and unit rate. Currency: NZD.",
+    "Fictional sample for layout verification. All amounts are calculated from quantity and unit rate. Currency: NZD.",
 };
 await mkdir("output/pdf", { recursive: true });
 for (const kind of ["invoice", "quotation"] as const) {
@@ -48,7 +48,7 @@ const long: InvoiceData = {
   terms: Array.from(
     { length: 20 },
     (_, i) =>
-      `Test paragraph ${i + 1}. Layout verification only. This is sample text, not JP Glass business terms.`,
+      `Test paragraph ${i + 1}. Layout verification only. This is sample text, not TradeFlow business terms.`,
   ).join("\n\n"),
 };
 const { buffer, filename } = await generatePDF(

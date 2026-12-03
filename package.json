@@ -1,5 +1,5 @@
 {
-  "name": "jp-glass-manager",
+  "name": "tradeflow",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -8,15 +8,13 @@
     "test": "node --import tsx --test tests/*.test.tsx",
     "pdf:samples": "node --import tsx scripts/generate-samples.tsx",
     "dev": "next dev --hostname 127.0.0.1",
-    "build": "next build --webpack",
-    "start": "next start --hostname 127.0.0.1"
+    "build": "next build --webpack"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.5",
     "@radix-ui/react-dialog": "^1.3.1",
     "@radix-ui/react-slot": "^1.5.0",
     "@react-pdf/renderer": "^4.9.0",
-    "@supabase/supabase-js": "^2.119.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "decimal.js": "^10.6.0",
@@ -32,6 +30,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.16",
+    "@supabase/supabase-js": "^2.119.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.6",
     "@types/pdfkit": "^0.17.7",

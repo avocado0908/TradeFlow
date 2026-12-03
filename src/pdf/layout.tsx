@@ -1,12 +1,5 @@
 import React from "react";
-import {
-  Document,
-  Page,
-  View,
-  Text,
-  Image,
-  StyleSheet,
-} from "@react-pdf/renderer";
+import { Document, Page, View, Text, StyleSheet } from "@react-pdf/renderer";
 import { calculate, currency, discountSummary } from "./calculate";
 import { wrapText, lines } from "./measure";
 import { itemDescription } from "../lib/item-description";
@@ -20,6 +13,7 @@ const s = StyleSheet.create({
   page: {
     fontFamily: "Helvetica",
     fontSize: 8.2,
+    backgroundColor: "#FFFFFF",
     color: "#34495A",
     paddingTop: 314,
     paddingBottom: 48,
@@ -34,13 +28,20 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  logo: { width: 93, height: 87, objectFit: "contain" },
+  brandName: { fontFamily: "Helvetica-Bold", fontSize: 22, color: navy },
   heading: {
     fontFamily: "Helvetica-Bold",
     fontSize: 17,
     color: navy,
     textAlign: "right",
     alignSelf: "flex-end",
+  },
+  demoLabel: {
+    fontFamily: "Helvetica-Bold",
+    color: "#9C2525",
+    fontSize: 10,
+    textAlign: "right",
+    marginTop: 6,
   },
   small: { fontSize: 8, color: "#536575", textAlign: "right" },
   grid: {
@@ -175,7 +176,6 @@ function Sum({
 export function prepareDocument({
   data,
   business: b,
-  logo,
   kind,
 }: TemplateProps<InvoiceData & QuotationData> & {
   kind: "INVOICE" | "QUOTATION";
@@ -283,7 +283,6 @@ export function prepareDocument({
 export function BusinessDocument({
   data,
   business: b,
-  logo,
   kind,
 }: TemplateProps<InvoiceData & QuotationData> & {
   kind: "INVOICE" | "QUOTATION";
@@ -305,7 +304,7 @@ export function BusinessDocument({
     paid,
     terms,
     expiry,
-  } = prepareDocument({ data, business: b, logo, kind });
+  } = prepareDocument({ data, business: b, kind });
   const summaryEndsDocument = !(
     expiry ||
     data.notes ||
@@ -315,19 +314,20 @@ export function BusinessDocument({
   );
   return (
     <Document
-      title={`${kind} ${data.number}`}
+      title={`DEMO ${kind} ${data.number}`}
       author={b.companyName}
       subject="NZD"
     >
       <Page size="A4" style={[s.page, { paddingTop: tableTop + 26 }]} wrap>
         <View fixed style={s.header}>
           <View style={s.brand}>
-            <Image src={logo} style={s.logo} />
+            <Text style={s.brandName}>TradeFlow</Text>
             <View>
               <Text style={s.heading}>{kind}</Text>
               <Text style={s.small}>
                 {kind} NO. {data.number}
               </Text>
+              <Text style={s.demoLabel}>DEMO - NOT FOR PAYMENT</Text>
             </View>
           </View>
           <View style={s.grid}>

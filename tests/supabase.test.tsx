@@ -10,7 +10,7 @@ import {
   documentStatus,
   documentBalance,
 } from "../src/lib/model";
-import { parseCloudSnapshot } from "../src/lib/supabase/repository";
+import { parseCloudSnapshot } from "./support/legacy-supabase-repository";
 import type { Workspace, BusinessDocument } from "../src/lib/model";
 const admin = "10000000-0000-0000-0000-000000000001";
 const staff = "10000000-0000-0000-0000-000000000002";

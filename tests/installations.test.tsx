@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { createWorkspace } from "../src/lib/demo";
+import { createWorkspace } from "../src/lib/demo-data";
 import {
   undoInvoicePayment,
   type BusinessDocument,
@@ -19,7 +19,7 @@ import {
 import {
   parseCloudSnapshot,
   saveCloudWorkspace,
-} from "../src/lib/supabase/repository";
+} from "./support/legacy-supabase-repository";
 
 function invoice(id = "job"): BusinessDocument {
   return {

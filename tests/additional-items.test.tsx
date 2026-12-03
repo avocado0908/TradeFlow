@@ -22,8 +22,8 @@ import {
 } from "../src/lib/validation";
 import { itemDescription } from "../src/lib/item-description";
 import { calculate } from "../src/pdf/calculate";
-import { createWorkspace } from "../src/lib/demo";
-import { parseCloudSnapshot } from "../src/lib/supabase/repository";
+import { createWorkspace } from "../src/lib/demo-data";
+import { parseCloudSnapshot } from "./support/legacy-supabase-repository";
 
 export const handrail: CatalogEntry = {
   id: "handrail",

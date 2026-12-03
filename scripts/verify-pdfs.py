@@ -12,7 +12,7 @@ for path in Path('output/pdf').glob('*.pdf'):
         assert abs(page.rect.height - 841.89) < 0.1
         text = page.get_text()
         assert 'DESCRIPTION' in text and 'UNIT RATE' in text and 'AMOUNT' in text
-        assert '114-861-205' in text and '12-3136-0660749-00' in text
+        assert 'DEMO - NOT FOR PAYMENT' in text and '00-0000-0000000-00' in text
         for word in page.get_text('words'):
             x0, y0, x1, y1 = word[:4]
             assert x0 >= 40 and x1 <= 556 and y0 >= 35 and y1 <= 822, word

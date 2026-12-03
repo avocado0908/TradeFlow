@@ -1,8 +1,7 @@
 "use client";
 import { useTranslation, LanguageSelector } from "./language";
 import Link from "next/link";
-import Image from "next/image";
-import { assetPath } from "@/lib/paths";
+import { documentStatus } from "@/lib/model";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
@@ -10,6 +9,7 @@ import {
   FileText,
   ReceiptText,
   UsersRound,
+  UserRound,
   Settings2,
   Plus,
   Ellipsis,
@@ -20,8 +20,6 @@ import {
   Sparkles,
   ShieldCheck,
   MonitorSmartphone,
-  Cloud,
-  RefreshCw,
   CalendarDays,
   Files,
 } from "lucide-react";
@@ -65,14 +63,16 @@ const nav = [
 export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const path = usePathname();
-  const { workspace, ready, storage, saving, syncError, refresh } =
-    useWorkspace();
+  const { workspace, ready, storageIssue } = useWorkspace();
   const [create, setCreate] = useState(false);
   const [more, setMore] = useState(false);
   const [documentsMenu, setDocumentsMenu] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const active = (href: string) =>
     (href === "/dashboard" && path === "/") || path.startsWith(href);
+  const pendingQuotes = workspace.documents.filter(
+    (doc) => doc.kind === "quotation" && documentStatus(doc) === "sent",
+  ).length;
   return (
     <div className={cn("app-shell", collapsed && "sidebar-collapsed")}>
       <a href="#main-content" className="skip-link">
@@ -82,19 +82,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Link
           href="/dashboard"
           className="sidebar-brand"
-          aria-label={t("JP Glass Manager home")}
+          aria-label={t("TradeFlow home")}
         >
-          <Image
-            src={assetPath("/jpglass-logo.png")}
-            alt="JP Glass"
-            width={49}
-            height={45}
-            style={{ height: "auto" }}
-            priority
-          />
-          <span>
-            JP Glass<span className="brand-caption">{t("MANAGER")}</span>
-          </span>
+          TradeFlow
         </Link>
         <button
           className="sidebar-toggle icon-button"
@@ -108,9 +98,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
         </button>
         <div className="workspace-switch">
-          <span className="workspace-icon">JP</span>
           <div>
-            <strong>{t("JP Glass workspace")}</strong>
+            <strong>{t("TradeFlow workspace")}</strong>
             <span>{t("Auckland, New Zealand")}</span>
           </div>
           <span className="workspace-dot" />
@@ -127,43 +116,18 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <Icon size={19} />
               <span>{t(label)}</span>
-              {href === "/quotations" &&
-              workspace.documents.filter(
-                (d) => d.kind === "quotation" && d.status === "sent",
-              ).length > 0 ? (
-                <span className="nav-count">
-                  {
-                    workspace.documents.filter(
-                      (d) => d.kind === "quotation" && d.status === "sent",
-                    ).length
-                  }
-                </span>
-              ) : null}
+              {href === "/quotations" && pendingQuotes > 0 && (
+                <span className="nav-count">{pendingQuotes}</span>
+              )}
             </Link>
           ))}
         </nav>
         <div className="sidebar-bottom">
           <div className="device-note">
-            {storage === "supabase" ? (
-              <Cloud size={19} />
-            ) : (
-              <MonitorSmartphone size={19} />
-            )}
+            <MonitorSmartphone size={19} />
             <div>
-              <strong>
-                {storage === "supabase"
-                  ? t("Your shared workspace")
-                  : workspace.demo
-                    ? t("A space to explore")
-                    : t("Your device workspace")}
-              </strong>
-              <p>
-                {storage === "supabase"
-                  ? t("Records are saved in Supabase.")
-                  : workspace.demo
-                    ? t("Try the workflow with demo data.")
-                    : t("Drafts are saved in this browser.")}
-              </p>
+              <strong>{t("Portfolio Demo")}</strong>
+              <p>{t("Fictional records, saved in this browser.")}</p>
               <Link href="/settings">
                 {t("Workspace settings ")}
                 <ArrowUpRight size={13} />
@@ -172,15 +136,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <Link href="/settings" className="profile">
             <span className="avatar">
-              {workspace.business.contactName?.slice(0, 1) || "JP"}
+              {workspace.business.contactName?.slice(0, 1) || (
+                <UserRound size={15} />
+              )}
             </span>
             <span>
-              <strong>{workspace.business.contactName || "JP Glass"}</strong>
-              <small>
-                {storage === "supabase"
-                  ? t("Staff workspace")
-                  : t("Local workspace")}
-              </small>
+              <strong>
+                {workspace.business.contactName || t("Local workspace")}
+              </strong>
+              <small>{t("Local workspace")}</small>
             </span>
             <Settings2 size={17} />
           </Link>
@@ -196,72 +160,34 @@ export function AppShell({ children }: { children: ReactNode }) {
             </strong>
           </div>
           <Link href="/dashboard" className="mobile-brand">
-            <Image
-              src={assetPath("/jpglass-logo.png")}
-              alt="JP Glass logo"
-              width={34}
-              height={32}
-              style={{ height: "auto" }}
-              priority
-            />
             <span>
-              JP Glass <small>{t("Manager")}</small>
+              TradeFlow <small>{t("Portfolio Demo")}</small>
             </span>
           </Link>
           <div className="topbar-right">
             <LanguageSelector />
             <ThemeToggle />
-            {storage === "supabase" ? (
-              <button
-                className={`environment-badge cloud-refresh ${syncError ? "cloud-sync-error" : ""}`}
-                onClick={() => {
-                  void refresh();
-                }}
-                disabled={saving}
-                aria-label={
-                  saving
-                    ? t("Saving to Supabase")
-                    : t("Refresh Supabase records")
-                }
-                title={syncError || t("Refresh shared records")}
-              >
-                <Cloud size={13} />
-                {saving
-                  ? t("Saving…")
-                  : syncError
-                    ? t("Sync issue")
-                    : "Supabase"}
-                <RefreshCw size={11} />
-              </button>
-            ) : (
-              <span className="environment-badge">
-                <span />
-                {workspace.demo ? t("Demo workspace") : t("On this device")}
-              </span>
-            )}
+            <Link href="/settings#about-demo" className="environment-badge">
+              <span />
+              {t("Portfolio Demo")}
+            </Link>
             <Link
               href="/settings"
               className="avatar avatar-sm"
               aria-label={t("Open profile and settings")}
             >
-              {workspace.business.contactName?.slice(0, 1) || "JP"}
+              {workspace.business.contactName?.slice(0, 1) || (
+                <UserRound size={15} />
+              )}
             </Link>
           </div>
         </header>
         <main id="main-content" className="main-content">
-          {syncError && storage === "supabase" ? (
-            <p role="alert" className="cloud-error-banner">
-              {t("Cloud connection needs attention. ")}
-              {t(syncError)}{" "}
-              <button
-                onClick={() => {
-                  void refresh();
-                }}
-              >
-                {t("Refresh records")}
-              </button>
+          {storageIssue && (
+            <p role="alert" className="inline-notice demo-storage-notice">
+              {t(storageIssue)}
             </p>
-          ) : null}
+          )}
           {ready ? (
             children
           ) : (
@@ -272,14 +198,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
         </main>
         <footer className="desktop-footer">
-          <span>JP Glass Manager</span>
+          <span>TradeFlow</span>
           <span>
-            <ShieldCheck size={13} />{" "}
-            {storage === "supabase"
-              ? t("Saved in Supabase PostgreSQL")
-              : workspace.demo
-                ? t("Demo data · Saved on this device")
-                : t("Saved on this device")}
+            <ShieldCheck size={13} /> {t("Demo data · Saved on this device")}
           </span>
         </footer>
       </div>

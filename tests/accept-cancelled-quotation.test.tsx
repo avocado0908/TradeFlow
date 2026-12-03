@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
-import { createWorkspace } from "../src/lib/demo";
+import { createWorkspace } from "../src/lib/demo-data";
 import type { Workspace, BusinessDocument } from "../src/lib/model";
 
 test("cancelled quotations can be accepted with their snapshots and invoice links preserved", async () => {

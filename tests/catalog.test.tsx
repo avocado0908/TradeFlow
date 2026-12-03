@@ -6,7 +6,7 @@ import {
   defaultCatalog,
   loadCatalog,
 } from "../src/lib/catalog";
-import { createWorkspace } from "../src/lib/demo";
+import { createWorkspace } from "../src/lib/demo-data";
 import { itemFormSchema, itemFromForm } from "../src/lib/validation";
 
 test("legacy workspaces receive independent suggestions while an empty catalogue stays empty", () => {

@@ -48,9 +48,6 @@ html[data-theme="dark"] :is(.field input, .field textarea, .field select) {
   color: var(--text);
   background-color: var(--surface);
 }
-html[data-theme="dark"] :is(.sidebar-brand, .cloud-auth-brand, .mobile-brand) img {
-  border-radius: 6px;
-}
 html[data-theme="dark"] :is(.status-paid, .status-accepted) { color: #89d7af; }
 html[data-theme="dark"] :is(.status-overdue, .status-rejected, .field-error) { color: #ffaaa2; }
 html[data-theme="dark"] :is(.status-sent, .status-partially-paid) { color: #a4caff; }
@@ -249,20 +246,10 @@ small {
   gap: 10px;
   align-items: center;
   padding: 0 11px;
+  min-height: 44px;
   font-size: 21px;
   font-weight: 650;
   letter-spacing: -0.8px;
-}
-.sidebar-brand img {
-  object-fit: contain;
-}
-.brand-caption {
-  font-size: 9px;
-  color: var(--theme-muted, #8b97a7);
-  display: block;
-  letter-spacing: 3.1px;
-  font-weight: 500;
-  margin-top: -2px;
 }
 .sidebar-toggle {
   position: absolute;
@@ -282,18 +269,6 @@ small {
   background: var(--theme-surface, #f9fafc);
   border: 1px solid var(--line);
   border-radius: 9px;
-}
-.workspace-icon {
-  width: 30px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--theme-border, #e3e9f0);
-  background: var(--theme-surface, #fff);
-  border-radius: 6px;
-  font-size: 11px;
-  font-weight: 650;
-  color: var(--theme-ink, var(--navy));
 }
 .workspace-switch strong {
   font-size: 11px;
@@ -1062,17 +1037,6 @@ small {
   padding: 0 2px;
   font-size: 10px;
 }
-.small-brand-mark {
-  font-size: 11px;
-  font-weight: 700;
-  border: 1px solid var(--theme-border, #dce4ed);
-  color: var(--theme-muted, #98a9bd);
-  border-radius: 6px;
-  height: 28px;
-  width: 28px;
-  display: grid;
-  place-items: center;
-}
 .workspace-bottom-note small {
   display: block;
   font-size: 9px;
@@ -1746,24 +1710,6 @@ small {
   flex-direction: column;
   gap: 20px;
 }
-.settings-logo {
-  display: flex;
-  align-items: center;
-  gap: 17px;
-  padding: 0 0 23px;
-  margin-bottom: 23px;
-  border-bottom: 1px solid var(--line);
-}
-.settings-logo strong {
-  font-size: 12px;
-  color: var(--theme-muted, #536b85);
-  display: block;
-}
-.settings-logo p {
-  font-size: 10px;
-  color: var(--theme-muted, #9aabba);
-  margin-top: 3px;
-}
 .settings-actions {
   display: flex;
   justify-content: flex-end;
@@ -1793,9 +1739,11 @@ small {
   padding-right: 10px;
 }
 .sidebar-collapsed .sidebar-brand {
-  padding: 0 4px;
+  padding: 0;
+  justify-content: center;
+  font-size: 12px;
+  letter-spacing: -0.4px;
 }
-.sidebar-collapsed .sidebar-brand > span,
 .sidebar-collapsed .workspace-switch,
 .sidebar-collapsed .nav-eyebrow,
 .sidebar-collapsed .sidebar-link > span,
@@ -4957,9 +4905,8 @@ small {
   }
 }
 /* Shared PostgreSQL workspace and staff sign-in. */
-.settings-fieldset{display:contents;border:0;padding:0;margin:0;min-width:0}.cloud-sign-in{min-height:100dvh;background:var(--theme-surface, #f8fafc);padding:50px 20px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:30px}.cloud-auth-brand{display:flex;align-items:center;gap:15px;color:var(--theme-ink, #183153);font-size:20px;font-weight:650;letter-spacing:-.6px}.cloud-auth-brand small{display:block;font-size:9px;letter-spacing:1.8px;margin-top:5px;color:var(--theme-muted, #8796a9);font-weight:500}.cloud-auth-card{width:100%;max-width:450px;padding:32px}.cloud-auth-icon{display:grid;place-items:center;background:var(--theme-tint, #eef3f8);color:var(--theme-muted, #6686a8);width:58px;height:58px;border-radius:15px;margin-bottom:22px}.cloud-auth-card h1{font-size:26px}.cloud-auth-card>p{font-size:13px;line-height:1.9;color:var(--theme-muted, #788ba3);margin:14px 0 25px}.cloud-auth-card .page-loading{min-height:110px}.cloud-auth-card .form-stack{gap:20px}.cloud-auth-card input{font-size:16px;min-height:48px}.cloud-auth-card .button{width:100%}.cloud-auth-footnote{display:flex;gap:7px;align-items:flex-start;color:var(--theme-muted, #8598b0);font-size:11px;line-height:1.8}.cloud-auth-footnote svg{margin-top:3px}.cloud-auth-bottom{color:var(--theme-muted, #8294ac);font-size:11px;max-width:340px;text-align:center;line-height:1.9}.cloud-settings{padding:22px;margin-bottom:24px}.cloud-settings-title{display:flex;align-items:center;gap:13px;color:var(--theme-muted, #7690ad)}.cloud-settings-title h2{font-size:16px;color:var(--theme-ink, #365575)}.cloud-settings-title p{font-size:11px;color:var(--theme-muted, #7e91a9);margin-top:6px;overflow-wrap:anywhere}.cloud-state{margin-left:auto;color:var(--theme-muted, #4c8c73);border:1px solid var(--theme-border, #dcece3);background:var(--theme-tint, #f0f8f3);border-radius:5px;padding:4px 7px;font-size:10px;white-space:nowrap}.cloud-state-error{background:var(--theme-tint, #fff5ef);border-color:var(--theme-border, #f0ded3);color:var(--theme-muted, #aa745e)}.cloud-settings-description{font-size:12px;color:var(--theme-muted, #7d92ad);line-height:1.9;margin:18px 0}.cloud-settings-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:17px}.cloud-refresh{background:transparent;min-height:44px;gap:6px}.cloud-sync-error{color:var(--theme-muted, #a56558)}.cloud-error-banner{font-size:12px;color:var(--theme-muted, #9f695c);line-height:1.9;border:1px solid var(--theme-border, #ecd9d1);background:var(--theme-tint, #fff7f1);padding:14px 16px;border-radius:9px;margin-bottom:22px}.cloud-error-banner button{background:none;color:var(--theme-muted, #647f9e);font-weight:550;min-height:44px;margin-left:8px}.cloud-settings .field-error{display:block;line-height:1.9}
-@media(max-width:768px){.cloud-sign-in{padding:30px 16px;gap:24px}.cloud-auth-card{padding:26px 21px;max-width:420px}.cloud-auth-brand{font-size:19px}.cloud-auth-card h1{font-size:25px}.cloud-auth-card .form-stack .button{font-size:13px;min-height:48px}.cloud-settings{padding:20px 17px}.cloud-settings-title{flex-wrap:wrap;gap:11px}.cloud-settings-title>div{flex:1;min-width:0}.cloud-settings-title h2{font-size:14px}.cloud-state{margin-left:34px;font-size:9px}.cloud-settings-actions{flex-direction:column}.cloud-settings-actions .button{width:100%}.cloud-settings-description{font-size:12px}.cloud-refresh{font-size:9px}.cloud-refresh svg{width:11px}.cloud-refresh>svg:last-child{display:none}}
-.auth-method-button{background:transparent;min-height:44px;font-size:12px;color:var(--theme-muted, #718eae);text-align:center;padding:8px}.cloud-auth-card .auth-method-button:hover{color:var(--theme-ink, #183153);text-decoration:underline}
+.settings-fieldset{display:contents;border:0;padding:0;margin:0;min-width:0}
+
 
 
 .option-builder {
@@ -5067,7 +5014,6 @@ small {
   font-size: 12px;
   cursor: pointer;
 }
-.auth-theme-toggle { display: flex; align-items: center; gap: 10px; }
 html[lang="zh-CN"] body {
   font-family: var(--font-geist), "PingFang SC", "Microsoft YaHei", sans-serif;
 }
@@ -5144,3 +5090,15 @@ html[data-theme="dark"] .status-unpaid { color: #e6ba87; }
   background: var(--bg);
   border-radius: 10px;
 }
+
+.demo-welcome {
+  position: relative;
+  padding: 18px 48px 18px 20px;
+  margin-bottom: 20px;
+}
+.demo-welcome h2 { font-size: 17px; }
+.demo-welcome p { margin-top: 6px; color: var(--theme-muted, #536575); }
+.demo-welcome > .icon-button { position: absolute; top: 8px; right: 8px; }
+.demo-welcome-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.demo-storage-notice { margin-bottom: 16px; }
+#about-demo { scroll-margin-top: 5rem; }

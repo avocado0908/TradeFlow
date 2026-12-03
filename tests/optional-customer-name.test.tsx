@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
-import { createWorkspace } from "../src/lib/demo";
+import { createWorkspace } from "../src/lib/demo-data";
 import {
   documentMatchesCustomer,
   type BusinessDocument,
 } from "../src/lib/model";
 import { editorSchema, pdfRequestSchema } from "../src/lib/validation";
-import { parseCloudSnapshot } from "../src/lib/supabase/repository";
+import { parseCloudSnapshot } from "./support/legacy-supabase-repository";
 import { generatePDF } from "../src/pdf/render";
 
 test("blank customer names pass form and PDF validation while site addresses remain required", async () => {
@@ -40,6 +40,7 @@ test("blank customer names pass form and PDF validation while site addresses rem
   };
   const doc = {
     ...workspace.documents[0],
+    customerId: undefined,
     data: { ...workspace.documents[0].data, customer: { name: "" } },
   };
   assert.equal(documentMatchesCustomer(doc, customer), false);

@@ -26,8 +26,7 @@ import { CatalogForm } from "./catalog-form";
 
 export function ServicesSettings() {
   const { t } = useTranslation();
-  const { workspace, update, notify, storage, saving, canManageSettings } =
-    useWorkspace();
+  const { workspace, update, notify, saving } = useWorkspace();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "service" | "item">("all");
   const [editing, setEditing] = useState<CatalogEntry | "new" | null>(null);
@@ -50,10 +49,6 @@ export function ServicesSettings() {
       ...values,
       id: editing && editing !== "new" ? editing.id : crypto.randomUUID(),
     };
-    if (!canManageSettings) {
-      notify(t("Only administrators can change the catalogue."), true);
-      return;
-    }
     if (
       await update((state) => ({
         ...state,
@@ -82,9 +77,7 @@ export function ServicesSettings() {
         </div>
         <span className="settings-local-pill">
           <MonitorSmartphone size={14} />
-          {storage === "supabase"
-            ? t("Supabase workspace")
-            : t("Local workspace")}
+          {t("Local workspace")}
         </span>
       </div>
       <SettingsNavigation active="services" />
@@ -101,10 +94,7 @@ export function ServicesSettings() {
               )}
             </p>
           </div>
-          <Button
-            disabled={!canManageSettings || saving}
-            onClick={() => setEditing("new")}
-          >
+          <Button disabled={saving} onClick={() => setEditing("new")}>
             <Plus size={16} />
             {t("Add service or item")}
           </Button>
@@ -175,7 +165,7 @@ export function ServicesSettings() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  disabled={!canManageSettings || saving}
+                  disabled={saving}
                   aria-label={t("Edit {v0}", { v0: itemDescription(entry) })}
                   onClick={() => setEditing(entry)}
                 >
@@ -184,7 +174,7 @@ export function ServicesSettings() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  disabled={!canManageSettings || saving}
+                  disabled={saving}
                   aria-label={t("Delete {v0}", { v0: itemDescription(entry) })}
                   onClick={() => setDeleting(entry)}
                 >
@@ -209,10 +199,7 @@ export function ServicesSettings() {
                     "Add your first service or item to speed up your next document.",
                   )}
             </p>
-            <Button
-              disabled={!canManageSettings || saving}
-              onClick={() => setEditing("new")}
-            >
+            <Button disabled={saving} onClick={() => setEditing("new")}>
               <Plus size={16} />
               {t("Add service or item")}
             </Button>

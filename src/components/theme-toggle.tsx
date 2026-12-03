@@ -4,13 +4,13 @@ import { useTranslation } from "./language";
 import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 
-const key = "jpglass-theme";
-const eventName = "jpglass-theme-change";
+import { themeKey } from "@/lib/demo-storage";
+const eventName = "jpglass-portfolio-demo-theme-change";
 
 function applyTheme() {
   let preference: string | null = null;
   try {
-    preference = localStorage.getItem(key);
+    preference = localStorage.getItem(themeKey);
   } catch {}
   const dark =
     preference === "dark" ||
@@ -54,7 +54,7 @@ export function ThemeToggle() {
       onClick={() => {
         const theme = dark ? "light" : "dark";
         try {
-          localStorage.setItem(key, theme);
+          localStorage.setItem(themeKey, theme);
         } catch {}
         document.documentElement.dataset.theme = theme;
         window.dispatchEvent(new Event(eventName));

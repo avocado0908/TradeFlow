@@ -93,6 +93,7 @@ test("dates reject invalid days", () => {
   assert.throws(() => displayDate("2026-02-30"));
 });
 test("both templates render valid PDFs and sanitize filenames", async () => {
+  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
   for (const kind of ["invoice", "quotation"] as const) {
     const r = await generatePDF(
       kind,
@@ -107,9 +108,17 @@ test("both templates render valid PDFs and sanitize filenames", async () => {
     assert.ok(!r.filename.includes("/"));
     assert.equal(
       r.filename,
-      `JPGlass_${kind === "invoice" ? "Invoice" : "Quotation"}_TEST_1_25_Example_Street_Auckland.pdf`,
+      `TradeFlow_${kind === "invoice" ? "Invoice" : "Quotation"}_TEST_1_25_Example_Street_Auckland.pdf`,
     );
-    assert.ok(r.buffer.length > 10000);
+    const task = getDocument({
+      data: new Uint8Array(r.buffer),
+      useSystemFonts: true,
+    });
+    try {
+      assert.equal((await task.promise).numPages, 1);
+    } finally {
+      await task.destroy();
+    }
   }
 });
 test("reject overpayments and oversized line items before rendering", async () => {
@@ -154,7 +163,20 @@ test("measured long headers and maximum-height rows are handled safely", async (
     { ...data, validUntil: "2026-12-11" },
     referenceBusiness,
   );
-  assert.ok(result.buffer.length > 10000);
+  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const task = getDocument({
+    data: new Uint8Array(result.buffer),
+    useSystemFonts: true,
+  });
+  try {
+    const page = await (await task.promise).getPage(1);
+    const text = (await page.getTextContent()).items
+      .map((item) => ("str" in item ? item.str : ""))
+      .join(" ");
+    assert.match(text, /GLASS FABRICATION AND INSTALLATION/);
+  } finally {
+    await task.destroy();
+  }
   await assert.rejects(
     generatePDF(
       "invoice",
@@ -177,14 +199,8 @@ test("measured long headers and maximum-height rows are handled safely", async (
 
 test("browser PDF entry point produces the original templates without a server request", async () => {
   const { generateBrowserPDF } = await import("../src/pdf/browser");
-  const { readFile } = await import("node:fs/promises");
-  const logo =
-    "data:image/png;base64," +
-    (
-      await readFile(new URL("../assets/jpglass-logo.png", import.meta.url))
-    ).toString("base64");
   for (const kind of ["invoice", "quotation"] as const) {
-    const blob = await generateBrowserPDF(kind, base, referenceBusiness, logo);
+    const blob = await generateBrowserPDF(kind, base, referenceBusiness);
     assert.equal(blob.type, "application/pdf");
     assert.equal(
       Buffer.from(await blob.arrayBuffer())
@@ -322,7 +338,7 @@ test("PDF discounts sit under the amount and total discount follows subtotal in 
 });
 
 test("multipage discount summaries keep the footer with document content", async () => {
-  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const { getDocument, OPS } = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const data = {
     ...base,
     items: Array.from({ length: 42 }, (_, index) => ({
@@ -339,10 +355,15 @@ test("multipage discount summaries keep the footer with document content", async
   try {
     assert.ok(pdf.numPages > 1);
     for (let number = 1; number <= pdf.numPages; number++) {
-      const content = await (await pdf.getPage(number)).getTextContent();
+      const page = await pdf.getPage(number);
+      const operators = await page.getOperatorList();
+      assert.ok(!operators.fnArray.includes(OPS.paintImageXObject));
+      const content = await page.getTextContent();
       const text = content.items
         .map((item) => ("str" in item ? item.str : ""))
         .join(" ");
+      assert.match(text, /TradeFlow/);
+      assert.match(text, /DEMO - NOT FOR PAYMENT/);
       assert.ok(
         /Item \d+:|TOTAL DISCOUNT/.test(text),
         `Page ${number} must contain an item or the totals, rather than just a footer.`,

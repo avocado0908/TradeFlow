@@ -2,7 +2,8 @@
 import { useTranslation } from "./language";
 import { InstallationForm } from "./installation-form";
 import { itemDescription } from "@/lib/item-description";
-import { recordHref, customerHref } from "@/lib/paths";
+import { recordHref } from "@/lib/paths";
+import { documentDraftKey } from "@/lib/demo-storage";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -13,7 +14,6 @@ import {
   Ellipsis,
   Eye,
   Download,
-  Send,
   Copy,
   Pencil,
   Wallet,
@@ -190,100 +190,6 @@ function PaymentForm({
     </form>
   );
 }
-function EmailSheet({
-  doc,
-  onClose,
-}: {
-  doc: BusinessDocument;
-  onClose: () => void;
-}) {
-  const { t, date, language } = useTranslation();
-  const [busy, setBusy] = useState(false);
-  const { notify } = useWorkspace();
-  return (
-    <Sheet
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-      title={t("Send {v0}", { v0: t(doc.kind) })}
-      description={t("A professional document, ready to share.")}
-    >
-      <div className="form-stack">
-        {doc.kind === "invoice" ? (
-          <section className="installation-send">
-            <h3>{t("Installation schedule")}</h3>
-            <InstallationForm doc={doc} />
-          </section>
-        ) : null}
-        <label className="field">
-          {t("Recipient email")}
-          <input
-            type="email"
-            defaultValue={doc.data.customer.email || ""}
-            placeholder="customer@example.com"
-          />
-        </label>
-        <label className="field">
-          {t("Subject")}
-          <input
-            defaultValue={`${titleFor(doc.kind)} ${doc.data.number} from JP Glass`}
-          />
-        </label>
-        <label className="field">
-          {t("Message")}
-          <textarea
-            rows={5}
-            defaultValue={`Hi${doc.data.customer.name ? ` ${doc.data.customer.name}` : ""},\n\nPlease find your ${doc.kind} attached. Let us know if you have any questions.\n\nThank you,\n${doc.business.contactName || "JP Glass"}`}
-          />
-        </label>
-        <div className="email-attachment">
-          <FileText size={23} />
-          <span>
-            <strong>{pdfFilename(doc)}</strong>
-            <small>{t("PDF attachment")}</small>
-          </span>
-        </div>
-        <div className="inline-notice">
-          <InfoIcon />
-          <p>
-            {t(
-              "Email delivery isn’t connected in this local preview. Download the PDF and share it from your phone.",
-            )}
-          </p>
-        </div>
-        <Button disabled>
-          <Send size={16} />
-          {t("Send email")}
-        </Button>
-        <Button
-          variant="secondary"
-          disabled={busy}
-          onClick={async () => {
-            try {
-              setBusy(true);
-              downloadBlob(await fetchPDF(doc), pdfFilename(doc));
-              notify(t("PDF downloaded, ready to share."));
-            } catch (e) {
-              notify(
-                e instanceof Error ? e.message : t("Unable to download PDF."),
-                true,
-              );
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          <Download size={16} />
-          {busy ? t("Preparing…") : t("Download PDF instead")}
-        </Button>
-      </div>
-    </Sheet>
-  );
-}
-function InfoIcon() {
-  return <ShieldCheck size={18} />;
-}
 export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
   const { t, date, language } = useTranslation();
   const { workspace, update, saveDocument, deleteDocument, notify, saving } =
@@ -294,7 +200,6 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
   const [payment, setPayment] = useState(false);
   const [history, setHistory] = useState(false);
   const [undoPaymentId, setUndoPaymentId] = useState<string | null>(null);
-  const [email, setEmail] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<"cancel" | "issue" | "delete" | null>(
     null,
@@ -426,7 +331,9 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
   const handleDelete = async () => {
     if (await deleteDocument(doc.id, kind)) {
       try {
-        sessionStorage.removeItem(`jpglass-editor-${t(kind)}-${doc.id}`);
+        sessionStorage.removeItem(
+          documentDraftKey(workspace.draftEpoch, kind, doc.id),
+        );
       } catch {}
       setConfirm(null);
       setMore(false);
@@ -763,10 +670,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
                 <Download size={16} />
                 {busy ? t("Preparing PDF…") : t("Download PDF")}
               </Button>
-              <Button variant="secondary" onClick={() => setEmail(true)}>
-                <Send size={16} />
-                {t("Send to customer")}
-              </Button>
+
               {doc.status === "draft" ? (
                 <>
                   <div className="action-divider" />
@@ -901,16 +805,6 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
             {t("Duplicate as a new draft")}
             <ChevronRight size={16} />
           </button>
-          <button
-            onClick={() => {
-              setMore(false);
-              setEmail(true);
-            }}
-          >
-            <Send size={18} />
-            {t("Send to customer")}
-            <ChevronRight size={16} />
-          </button>
           {doc.status === "draft" ? (
             <button
               onClick={() => {
@@ -1021,7 +915,7 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
                   "This document will no longer be included in outstanding amounts. You can still view or duplicate it.",
                 )
               : t(
-                  "Use this after sharing the document with your customer. This action records its status; it does not send an email.",
+                  "Mark the sample document as issued to continue the workflow.",
                 )}
         </p>
         <div className="sheet-actions">
@@ -1173,7 +1067,6 @@ export function DocumentDetail({ kind, id }: { kind: Kind; id: string }) {
           </Button>
         </div>
       </Sheet>
-      {email ? <EmailSheet doc={doc} onClose={() => setEmail(false)} /> : null}
       {preview ? (
         <PDFPreview doc={preview} onClose={() => setPreview(null)} />
       ) : null}

@@ -1,13 +1,14 @@
 import type { BusinessSettings } from "./types";
-/** Business facts transcribed from the supplied invoice, never from example customer data. */
+
+/** Fictional defaults used in the portfolio and its example documents. */
 export const referenceBusiness: BusinessSettings = {
-  companyName: "JP GLASS BALUSTRADES LIMITED",
-  footerName: "JP GLASS BALUSTRADES",
-  contactName: "Jun",
-  phone: "021 090 98081",
-  gstNumber: "114-861-205",
-  bankName: "ASB",
-  accountName: "JP GLASS BALUSTRADES LIMITED",
-  accountNumber: "12-3136-0660749-00",
-  footerMessage: "Thank you for your business.",
+  companyName: "TradeFlow Portfolio Demo",
+  footerName: "TradeFlow Demo",
+  contactName: "Alex",
+  email: "office@tradeflow.example.test",
+  gstNumber: "DEMO ONLY",
+  bankName: "Demo Bank",
+  accountName: "Fictional account",
+  accountNumber: "00-0000-0000000-00",
+  footerMessage: "Fictional example. No payment is due.",
 };

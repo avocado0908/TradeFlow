@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { createWorkspace } from "../src/lib/demo";
+import { createWorkspace } from "../src/lib/demo-data";
 import {
   removeDocument,
   documentStatus,
@@ -15,7 +15,7 @@ import {
 import {
   deleteCloudDocument,
   parseCloudSnapshot,
-} from "../src/lib/supabase/repository";
+} from "./support/legacy-supabase-repository";
 
 function fixture(id: string, kind: Kind, status: Status): BusinessDocument {
   return {
